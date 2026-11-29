@@ -6,7 +6,7 @@
 //   CAIXA_ALLOWED_EMAILS    e-mails aceitos, separados por vírgula
 //   LOCAL_DEV=true          só em desenvolvimento: dispensa o Access
 import { createServer } from 'node:http';
-import { accessVerifier, localVerifier } from './access.mjs';
+import { accessVerifier, localVerifier, proxyUserVerifier } from './access.mjs';
 import { createApp } from './app.mjs';
 import { openDb } from './db.mjs';
 
@@ -16,11 +16,13 @@ const log = (event) => console.log(JSON.stringify({ time: new Date().toISOString
 const whoami =
 	env.LOCAL_DEV === 'true'
 		? localVerifier
-		: accessVerifier({
-				teamDomain: env.CF_ACCESS_TEAM_DOMAIN ?? '',
-				aud: env.CF_ACCESS_AUD ?? '',
-				allowedEmails: (env.CAIXA_ALLOWED_EMAILS ?? '').split(',')
-			});
+		: env.TRUST_PROXY_USER === 'true'
+			? proxyUserVerifier()
+			: accessVerifier({
+					teamDomain: env.CF_ACCESS_TEAM_DOMAIN ?? '',
+					aud: env.CF_ACCESS_AUD ?? '',
+					allowedEmails: (env.CAIXA_ALLOWED_EMAILS ?? '').split(',')
+				});
 
 const db = openDb(env.CAIXA_DB ?? '/data/caixa.db');
 const app = createApp({

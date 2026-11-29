@@ -34,5 +34,13 @@ export function accessVerifier({ teamDomain, aud, allowedEmails, jwks }) {
 	};
 }
 
+/** Proxy ForwardAuth (ex.: Tinyauth): confia em `Remote-User` / `Remote-Email` da borda. */
+export function proxyUserVerifier() {
+	return async (req) => {
+		const user = req.headers['remote-email'] || req.headers['remote-user'];
+		return typeof user === 'string' && user.trim() ? user.trim().toLowerCase() : null;
+	};
+}
+
 /** Desenvolvimento local: sem Access, um usuário fixo. */
 export const localVerifier = async () => 'local@localhost';
