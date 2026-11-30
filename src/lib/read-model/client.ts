@@ -220,6 +220,8 @@ export async function loadAiSummary(): Promise<AiSummaryDoc | null> {
 
 export type BootstrapDoc = {
 	months: Record<string, MesDoc[]>;
+	/** Mesmos meses, agrupados pela data de competência (base "Competência"). */
+	monthsCompetencia?: Record<string, MesDoc[]>;
 	sankey: Record<string, SankeyDoc[]>;
 	compras: CompraDoc[];
 	referencia: Record<string, ReferenciaDoc[]>;
