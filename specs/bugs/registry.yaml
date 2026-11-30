@@ -1,0 +1,146 @@
+# Registro de defeitos do e04 (UAT). Fechar só com teste citado e resultado pass.
+bugs:
+  - id: BUG-002
+    status: open
+    lane: server
+    title: 'F6: quitar_vinculo inexistente e sem CHECK em fato_vinculo.status'
+    tests: [SC-e04s08-P0-01, P0-02, P1-03, P1-04, P1-05, P1-06]
+    evidence: null
+  - id: BUG-003
+    status: open
+    lane: server
+    title: 'Reclassificar compra, criar regra e marcar extraordinária não gravam'
+    tests: [SC-e04s06-P0-04, P1-06, P2-07]
+    evidence: null
+  - id: BUG-004
+    status: open
+    lane: server
+    title: 'F10: /api/me sem mode (borda de login)'
+    tests: [SC-e04s09-P2-01, P2-05]
+    evidence: null
+  - id: BUG-005
+    status: open
+    lane: server
+    title: 'Log vaza valor/loja/período'
+    tests: [SC-e04s09-P0-03]
+    evidence: null
+  - id: BUG-006
+    status: open
+    lane: server
+    title: 'Bootstrap de 5 mil lançamentos acima de 300 ms'
+    tests: [SC-e04s09-P2-04]
+    evidence: null
+  - id: BUG-007
+    status: open
+    lane: views
+    title: 'Privacidade: extraNote e escopoShare sem blur'
+    tests: [SC-e04s04-P0-06, P0-06b]
+    evidence: null
+  - id: BUG-008
+    status: open
+    lane: views
+    title: 'Botões de privacidade e tema sem nome acessível'
+    tests: [SC-e04s04-P2-10]
+    evidence: null
+  - id: BUG-009
+    status: open
+    lane: views
+    title: 'Nota fiscal fixa, botões de depuração e mensagem de período vazio'
+    tests: [SC-e04s05-P1-05, SC-e04s05-P2-06]
+    evidence: null
+  - id: BUG-010
+    status: open
+    lane: book
+    title: 'Período de Hoje não vale em Mês; janeiro'
+    tests: [SC-e04s03-P1-08, P1-05]
+    evidence: null
+  - id: BUG-011
+    status: open
+    lane: book
+    title: 'Caixa x Competência só troca rótulo'
+    tests: [SC-e04s03-P1-07]
+    evidence: null
+  - id: BUG-012
+    status: open
+    lane: book
+    title: 'Filtros Assinaturas/Extraordinárias vazios'
+    tests: [SC-e04s03-P1-16]
+    evidence: null
+  - id: BUG-013
+    status: open
+    lane: book
+    title: 'Lote: ids viram NaN e Desfazer não restaura'
+    tests: [SC-e04s06-P0-05]
+    evidence: null
+  - id: BUG-014
+    status: open
+    lane: book
+    title: 'Seletor de categoria usa MOCK_CATS'
+    tests: [SC-e04s06-P0-04b, P0-04]
+    evidence: null
+  - id: BUG-015
+    status: open
+    lane: book
+    title: 'Cortar restaurantes usa valor do protótipo'
+    tests: [SC-e04s03-P2-18]
+    evidence: null
+  - id: BUG-016
+    status: open
+    lane: book
+    title: 'Conta do painel é a do protótipo'
+    tests: [SC-e04s05-P1-05]
+    evidence: null
+  - id: BUG-017
+    status: open
+    lane: book
+    title: 'Textos do protótipo com livro real'
+    tests: [SC-e04s03-P1-12, SC-e04s10-P1-01]
+    evidence: null
+  - id: BUG-018
+    status: open
+    lane: book
+    title: 'Busca ⌘K sem a tela Ano'
+    tests: [SC-e04s03-P2-23]
+    evidence: null
+  - id: BUG-019
+    status: open
+    lane: book
+    title: 'F8: fechamento com passos vazios'
+    tests: [SC-e04s10-P2-03, SC-e04s03-P2-22]
+    evidence: null
+  - id: BUG-020
+    status: open
+    lane: book
+    title: "Nome vazio grava 'Nova pessoa'"
+    tests: [SC-e04s02-P1-06, SC-e04s02-P1-05]
+    evidence: null
+  - id: BUG-021
+    status: open
+    lane: book
+    title: 'F11: várias sobreposições abertas'
+    tests: [SC-e04s10-P2-04, P2-07, P2-08]
+    evidence: null
+  - id: BUG-022
+    status: open
+    lane: book
+    title: 'F12: Desfazer sem toast quebra'
+    tests: [SC-e04s10-P3-05]
+    evidence: null
+  - id: BUG-023
+    status: open
+    lane: book
+    title: 'F7: duplo clique no navegador'
+    tests: [SC-e04s12-P1-01, P1-02, P1-03]
+    evidence: null
+  - id: BUG-024
+    status: open
+    lane: book
+    title: 'Ficha da pessoa com texto fixo'
+    tests: [SC-e04s05-P2-10]
+    evidence: null
+  - id: BUG-025
+    status: open
+    lane: book
+    title: 'Custo da casa, Pendências e assistente (achados da rodada 1)'
+    tests: [SC-e04s03-P2-19, SC-e04s03-P1-20, SC-e04s05-P3-16]
+    evidence: null

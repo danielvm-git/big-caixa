@@ -1,7 +1,8 @@
 version: 1
-active_flow: build_epic
+active_flow: fix_bug
+bug_cycle: e04_uat
 active_epic: null
-active_branch: main
+active_branch: fix/e04-uat-defects
 last_merged_pr: 8
 commit_sha: 4470ae1
 status: done
@@ -53,3 +54,6 @@ decisions:
   - id: D-012
     gate: release_branch_e03
     reason: Released feat/e03-onda-3-native-routing via PR #8, verified all CI checks, squash-merged to main, verified CI and production deployment to BigBase.
+  - id: D-013
+    gate: release_branch
+    reason: Um branch só (fix/e04-uat-defects) recebe a rede de testes e um commit por defeito; PR só com Preflight, Vitest, e2e real, lint e typecheck verdes. Baseline fase 1 - Vitest 135 pass / 26 fail; e2e real com vermelhos listados no registry.
