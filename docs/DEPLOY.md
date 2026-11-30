@@ -1,36 +1,41 @@
-# Deploy no Oracle
+# Deploy (Coolify no Oracle)
+
+Produção: **Coolify** em `https://paas.danielvm.net`, domínio `https://caixa.danielvm.net`,
+**Tinyauth** (`tinyauth@file` no Traefik). Kamal, Tailscale e Cloudflare Access neste app
+foram descontinuados (2026-11).
 
 ## Caminho
 
-1. Push na `main` → **Test Build Release**: preflight, lint, typecheck, testes, e2e,
-   build, imagem `linux/arm64` em `ghcr.io/danielvm-git/big-caixa:<sha>` com atestação
-   de proveniência, e o artefato `deploy-meta` (sha + digest).
-2. **Deploy** (`workflow_run`, só push na `main` deste repo): confere a atestação e que
-   a tag aponta para o digest atestado, entra na tailnet como `tag:ci` (OIDC, sem
-   segredo do Tailscale), fixa a host key do `oracle-prod` e roda
-   `kamal deploy --skip-push`.
-3. No fim, confere que `https://caixa.danielvm.net` sem login redireciona para o
-   Cloudflare Access. Se responder 200, o job falha.
+1. Push na `main` → workflow **Test Build Release**: testes, build, imagem `linux/arm64` em
+   `ghcr.io/danielvm-git/big-caixa:<sha>` (atestação de proveniência) + artefato `deploy-meta`.
+2. No **Coolify**, o serviço **caixa** puxa a imagem do registry (tag/digest do deploy ou
+   watch na `main`). Volume persistente: `/srv/caixa` → `/data` (`CAIXA_DB=/data/caixa.db`).
+3. Conferir saúde: `bash scripts/health.sh` com `SITE_URL=https://caixa.danielvm.net` (exige
+   sessão Tinyauth no browser ou headers de proxy em ambiente de teste).
 
-## Environment `production`
+## Variáveis do container
 
-| Nome                                | Tipo      | O quê                                  |
-| ----------------------------------- | --------- | -------------------------------------- |
-| `KAMAL_SSH_KEY`                     | segredo   | chave do usuário `deploy` no Oracle    |
-| `CF_ACCESS_TEAM_DOMAIN`             | segredo   | `<time>.cloudflareaccess.com`          |
-| `CF_ACCESS_AUD`                     | segredo   | AUD tag do app do Access               |
-| `CAIXA_ALLOWED_EMAILS`              | segredo   | e-mails aceitos, separados por vírgula |
-| `TS_OAUTH_CLIENT_ID`, `TS_AUDIENCE` | variáveis | identidade federada do Tailscale       |
+A imagem (`Dockerfile`) já define o modo Tinyauth e o logout. O Coolify só precisa sobrescrever
+se o destino de auth mudar.
 
-## No host (uma vez)
+| Variável | Obrigatória | Valor em produção |
+| --- | --- | --- |
+| `CAIXA_DB` | sim | `/data/caixa.db` (volume) |
+| `PORT` | sim | `3000` |
+| `TRUST_PROXY_USER` | sim | `true` (confia em `Remote-User` / `Remote-Email` do ForwardAuth) |
+| `LOGOUT_URL` | sim | `https://auth.danielvm.net/logout` |
+| `LOGOUT_RETURN_URL` | não | `/login/` (padrão) |
 
-- `/srv/caixa` com dono uid 1000 (o usuário `node` da imagem).
-- Rota do túnel `oracle-prod` para `caixa.danielvm.net` → kamal-proxy em `127.0.0.1:8080`.
-- App do Cloudflare Access para `caixa.danielvm.net` com política "só estes e-mails".
-- Litestream: entrada de `/srv/caixa/caixa.db` em `/etc/litestream.yml`.
+Legado (só se voltar a usar JWT do Access no app, sem Tinyauth na frente):
 
-## Conferir
+| `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`, `CAIXA_ALLOWED_EMAILS` |
 
-```bash
-curl -sI https://caixa.danielvm.net/ | head -3   # 302 para *.cloudflareaccess.com
-```
+## Conferir logout
+
+Com sessão ativa, **Conta → Sair** deve abrir a página intersticial `GET /logout` (HTML com
+iframe para o Tinyauth) e depois `/login/`. Sem `LOGOUT_URL`, o servidor responde **501** e a
+sessão da borda permanece — sintoma: voltar ao site já “logado”.
+
+## Arquivo legado
+
+`config/deploy.yml` — Kamal 2 (não usado). Mantido só como referência histórica.

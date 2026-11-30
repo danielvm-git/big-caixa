@@ -9,9 +9,13 @@ COPY . .
 RUN npm run build
 
 FROM node:24-slim
+# Produção: Coolify + Traefik ForwardAuth (Tinyauth). Ver docs/DEPLOY.md.
 ENV NODE_ENV=production \
     PORT=3000 \
-    CAIXA_DB=/data/caixa.db
+    CAIXA_DB=/data/caixa.db \
+    TRUST_PROXY_USER=true \
+    LOGOUT_URL=https://auth.danielvm.net/logout \
+    LOGOUT_RETURN_URL=/login/
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
