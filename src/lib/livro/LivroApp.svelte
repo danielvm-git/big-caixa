@@ -12,78 +12,147 @@
 	import VisaoGeralView from '$lib/livro/VisaoGeralView.svelte';
 	import { LedgerContextBar } from '$lib/ui';
 	import { book } from '$lib/livro/book.svelte';
+	import { getSession } from '$lib/auth/session';
+	import { onMount } from 'svelte';
+	import { version } from '../../../package.json';
+	import './shell.css';
 
 	let { children }: { children?: Snippet } = $props();
 	let v = $derived(book.view());
+
+	let email = $derived(getSession()?.email ?? '');
+	let menu = $state('open');
+	let mobile = $state(false);
+	onMount(() => {
+		const mq = window.matchMedia('(max-width: 767px)');
+		mobile = mq.matches;
+		if (mobile) menu = 'closed';
+		const on = (e) => (mobile = e.matches);
+		mq.addEventListener('change', on);
+		return () => mq.removeEventListener('change', on);
+	});
+	function toggleMenu() {
+		menu = menu === 'open' ? 'closed' : 'open';
+	}
 
 	function focusOnMount(node) {
 		node.focus();
 	}
 </script>
 
-<div style={v.themeStyle}>
-	<aside
-		style="width:236px;flex:none;background:var(--sf);border-right:1px solid var(--ln);display:flex;flex-direction:column;padding:16px 12px;gap:4px;overflow:auto"
-	>
-		<div style="display:flex;align-items:center;gap:10px;padding:4px 8px 16px">
-			<div style="position:relative;width:30px;height:30px;border-radius:9px;background:var(--sun)">
+<div class="shell" data-menu={menu} style={v.themeStyle}>
+	<aside id="sidebar" class="sidebar" aria-label="Menu lateral">
+		{#if !mobile}
+			<div class="sb-head">
 				<div
-					style="position:absolute;left:7px;top:8px;width:16px;height:7px;background:var(--onsun);clip-path:polygon(50% 0,100% 100%,0 100%)"
-				></div>
-				<div
-					style="position:absolute;left:9px;top:15px;width:12px;height:8px;background:var(--onsun)"
-				></div>
-			</div>
-			<div style="font:600 19px 'Source Serif 4',serif">Livro-caixa</div>
-		</div>
-		{#each v.nav as m}
-			<div style="display:flex;flex-direction:column">
-				<button
-					data-hv
-					onclick={m.go}
-					style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;border:0;background:{m.bg};color:var(--ink);font-size:14px;font-weight:{m.fw};cursor:pointer;text-align:left"
+					style="position:relative;width:30px;height:30px;border-radius:9px;background:var(--sun)"
 				>
-					<i class={m.ic} style="font-size:18px"></i><span style="flex:1">{m.label}</span><span
-						style="font-size:11px;color:var(--mut)"
-					>
-						{m.n}
-					</span>
-				</button>
-				{#if m.open}
-					<div style="display:flex;flex-direction:column;padding:2px 0 6px 38px">
-						{#each m.subs as s2}<button
-								data-hv
-								onclick={s2.go}
-								style="text-align:left;border:0;background:transparent;padding:5px 8px;border-radius:8px;font-size:13px;cursor:pointer;color:{s2.col};font-weight:{s2.fw}"
-							>
-								{s2.label}
-							</button>{/each}
-					</div>
-				{/if}
+					<div
+						style="position:absolute;left:7px;top:8px;width:16px;height:7px;background:var(--onsun);clip-path:polygon(50% 0,100% 100%,0 100%)"
+					></div>
+					<div
+						style="position:absolute;left:9px;top:15px;width:12px;height:8px;background:var(--onsun)"
+					></div>
+				</div>
+				<div style="font:600 19px 'Source Serif 4',serif">Livro-caixa</div>
 			</div>
-		{/each}
-		<div style="flex:1"></div>
-		<button
-			onclick={v.openClose}
-			style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px dashed var(--ink);background:transparent;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer"
-		>
-			<i class="ph ph-flag-banner" style="font-size:18px"></i>{v.fecharMesLabel}
-		</button>
+		{/if}
+		<nav class="sb-nav" aria-label="Menu principal">
+			{#each v.nav as m}
+				<div style="display:flex;flex-direction:column">
+					<button
+						data-hv
+						onclick={m.go}
+						style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;border:0;background:{m.bg};color:var(--ink);font-size:14px;font-weight:{m.fw};cursor:pointer;text-align:left"
+					>
+						<i class={m.ic} style="font-size:18px"></i><span style="flex:1">{m.label}</span><span
+							style="font-size:11px;color:var(--mut)"
+						>
+							{m.n}
+						</span>
+					</button>
+					{#if m.open}
+						<div style="display:flex;flex-direction:column;padding:2px 0 6px 38px">
+							{#each m.subs as s2}<button
+									data-hv
+									onclick={s2.go}
+									style="text-align:left;border:0;background:transparent;padding:5px 8px;border-radius:8px;font-size:13px;cursor:pointer;color:{s2.col};font-weight:{s2.fw}"
+								>
+									{s2.label}
+								</button>{/each}
+						</div>
+					{/if}
+				</div>
+			{/each}
+			<button
+				onclick={v.openClose}
+				style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px dashed var(--ink);background:transparent;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer"
+			>
+				<i class="ph ph-flag-banner" style="font-size:18px"></i>{v.fecharMesLabel}
+			</button>
+		</nav>
+		{#if !mobile}<div class="sb-foot">
+				<button
+					onclick={v.goConta}
+					title="Conta"
+					style="width:34px;height:34px;flex:none;border-radius:50%;border:0;background:var(--sun);color:var(--onsun);font-weight:600;cursor:pointer"
+				>
+					R
+				</button>
+				<span class="sb-email">{email}</span>
+			</div>{/if}
 	</aside>
 
-	<div style="flex:1;min-width:0;display:flex;flex-direction:column;height:100vh">
-		<header
-			style="display:flex;align-items:center;gap:10px;padding:10px 24px;border-bottom:1px solid var(--ln);background:var(--bg);flex-wrap:wrap"
+	<header class="topbar">
+		<button
+			type="button"
+			class="icon-btn"
+			aria-controls="sidebar"
+			aria-expanded={menu === 'open'}
+			aria-label="Mostrar ou esconder o menu"
+			onclick={toggleMenu}
 		>
-			{#if v.hasBack}<button
-					onclick={v.back}
-					style="border:1px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer"
-				>
-					← {v.backLabel}
-				</button>{/if}
+			<i class="ph ph-list" style="font-size:17px"></i>
+		</button>
+		{#if mobile}
+			<div style="font:600 17px 'Source Serif 4',serif;white-space:nowrap">Livro-caixa</div>
+		{/if}
+		{#if v.hasBack}<button
+				onclick={v.back}
+				style="border:1px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer;white-space:nowrap"
+			>
+				← {v.backLabel}
+			</button>{/if}
+		<button
+			onclick={v.openCmd}
+			class="search-btn"
+			style="display:flex;gap:8px;align-items:center;padding:5px 11px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--mut);font-size:13px;cursor:pointer"
+		>
+			<i class="ph ph-magnifying-glass"></i>Buscar
+			<span style="border:1px solid var(--ln);border-radius:5px;padding:0 5px;font-size:11px">
+				⌘K
+			</span>
+		</button>
+		<div style="flex:1"></div>
+		<button
+			onclick={v.togglePriv}
+			title="Modo privacidade"
+			aria-label="Modo privacidade"
+			class="icon-btn"
+			style="background:{v.privBg}"
+		>
+			<i class={v.privIc} style="font-size:17px"></i>
+		</button>
+		<button onclick={v.toggleDark} title="Claro/escuro" aria-label="Claro/escuro" class="icon-btn">
+			<i class={v.darkIc} style="font-size:17px"></i>
+		</button>
+	</header>
+
+	<main class="canvas">
+		<div class="canvas-top">
 			<div style="font-size:13px;color:var(--mut)">{v.crumb}</div>
-			<div style="flex:1"></div>
 			{#if v.showLedgerContext}
+				<div style="flex:1"></div>
 				<LedgerContextBar
 					perLabel={v.perLabel}
 					escLabel={v.escLabel}
@@ -93,40 +162,10 @@
 					onToggleBase={v.toggleBase}
 				/>
 			{/if}
-			<button
-				onclick={v.openCmd}
-				style="display:flex;gap:8px;align-items:center;padding:5px 11px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--mut);font-size:13px;cursor:pointer"
-			>
-				<i class="ph ph-magnifying-glass"></i>Buscar
-				<span style="border:1px solid var(--ln);border-radius:5px;padding:0 5px;font-size:11px">
-					⌘K
-				</span>
-			</button>
-			<button
-				onclick={v.togglePriv}
-				title="Modo privacidade"
-				style="width:34px;height:34px;border-radius:8px;border:1px solid var(--ln);background:{v.privBg};color:var(--ink);cursor:pointer"
-			>
-				<i class={v.privIc} style="font-size:17px"></i>
-			</button>
-			<button
-				onclick={v.toggleDark}
-				title="Claro/escuro"
-				style="width:34px;height:34px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);cursor:pointer"
-			>
-				<i class={v.darkIc} style="font-size:17px"></i>
-			</button>
-			<button
-				onclick={v.goConta}
-				title="Conta"
-				style="width:34px;height:34px;border-radius:50%;border:0;background:var(--sun);color:var(--onsun);font-weight:600;cursor:pointer"
-			>
-				R
-			</button>
-		</header>
+		</div>
 		{#if v.showLedgerContext}
 			<div
-				style="padding:8px 24px;border-bottom:1px solid var(--ln);display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mut);flex-wrap:wrap"
+				style="padding:0 0 12px;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mut);flex-wrap:wrap"
 			>
 				Mostrando:
 				<span style={v.chipS}>{v.perLabel}</span><span style={v.chipS}>{v.escLabel}</span><span
@@ -145,8 +184,7 @@
 					</span>{/if}
 			</div>
 		{/if}
-
-		<main style="flex:1;overflow:auto;padding:24px;position:relative">
+		<div class="canvas-body">
 			{#if children}
 				{@render children()}
 			{:else}
@@ -269,7 +307,7 @@
 										<div style="flex:2;background:var(--F)"></div>
 										<div style="flex:1;background:var(--mut)"></div>
 									</div>
-									<span style="color:var(--mut);font-size:12px">
+									<span style="color:var(--mut);font-size:12px;{v.bl}">
 										{#if v.real}{v.escopoShare}{:else}Casa 50% · Rafael 20% · Mariana 20% · Olivia
 											10%{/if}
 									</span>
@@ -775,8 +813,22 @@
 					</div>
 				{/if}
 			{/if}
-		</main>
-	</div>
+		</div>
+	</main>
+
+	<footer class="pagefoot">
+		<span>© {new Date().getFullYear()} Livro-caixa</span>
+		<span>v{version}</span>
+		<span class="hide-sm">Built with BigPowers</span>
+		<a href="https://github.com/danielvm-git/big-caixa" target="_blank" rel="noreferrer">GitHub</a>
+		<a
+			href="https://github.com/danielvm-git/big-caixa/commits/main"
+			target="_blank"
+			rel="noreferrer"
+		>
+			Changelog
+		</a>
+	</footer>
 
 	{#if v.panel}
 		<aside
@@ -819,13 +871,15 @@
 					{v.pn.paraQuem}
 				</span>
 			</div>
-			<div style="background:var(--sf2);border-radius:10px;padding:10px 12px;font-size:13px">
-				<i class="ph ph-envelope-simple"></i> <b>Nota do e-mail</b><br /><span
-					style="color:var(--mut)"
-				>
-					“Pedido confirmado. Obrigado por comprar com a gente!” · nota fiscal anexa (PDF)
-				</span>
-			</div>
+			{#if v.sample}
+				<div style="background:var(--sf2);border-radius:10px;padding:10px 12px;font-size:13px">
+					<i class="ph ph-envelope-simple"></i> <b>Nota do e-mail</b><br /><span
+						style="color:var(--mut)"
+					>
+						“Pedido confirmado. Obrigado por comprar com a gente!” · nota fiscal anexa (PDF)
+					</span>
+				</div>
+			{/if}
 			<div style="display:flex;flex-direction:column;gap:8px">
 				<button onclick={v.mkRule} style={v.btn}>
 					Criar regra a partir desta compra
