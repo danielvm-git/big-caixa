@@ -34,7 +34,10 @@ export function accessVerifier({ teamDomain, aud, allowedEmails, jwks }) {
 	};
 }
 
-/** Proxy ForwardAuth (ex.: Tinyauth): confia em `Remote-User` / `Remote-Email` da borda. */
+/**
+ * Proxy ForwardAuth (ex.: Tinyauth): confia em `Remote-User` / `Remote-Email` da borda.
+ * @returns {(req: { headers: Record<string, string | string[] | undefined> }) => Promise<string | null>}
+ */
 export function proxyUserVerifier() {
 	return async (req) => {
 		const user = req.headers['remote-email'] || req.headers['remote-user'];

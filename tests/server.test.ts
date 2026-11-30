@@ -8,6 +8,7 @@ import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose';
 import { openDb } from '../server/db.mjs';
 import { createApp } from '../server/app.mjs';
 import { accessVerifier } from '../server/access.mjs';
+import { logoutUrl } from '../server/logout.mjs';
 
 const SEED = `
 INSERT INTO ref_bloco (id, nome, nome_en, meta_pct, tipo_meta) VALUES ('necessidade', 'Necessidades', 'Needs', 50, 'teto');
@@ -262,5 +263,59 @@ describe('Cloudflare Access', () => {
 	});
 	it('não sobe sem configuração', () => {
 		expect(() => accessVerifier({ teamDomain: '', aud: '', allowedEmails: [] })).toThrow();
+	});
+});
+
+// BUG-001: o botão Sair mandava para /cdn-cgi/access/logout, que só existe atrás do
+// Cloudflare Access. Atrás do Tinyauth a rota caía no 200.html (landing) e a sessão
+// continuava. Agora o servidor decide o destino em GET /logout.
+describe('logout', () => {
+	it('logoutUrl: Access usa a rota do Access; proxy exige LOGOUT_URL; LOGOUT_URL vence', () => {
+		expect(logoutUrl({})).toBe('/cdn-cgi/access/logout');
+		expect(logoutUrl({ TRUST_PROXY_USER: 'true' })).toBeNull();
+		expect(
+			logoutUrl({ TRUST_PROXY_USER: 'true', LOGOUT_URL: 'https://auth.exemplo.com/logout' })
+		).toBe('https://auth.exemplo.com/logout');
+		expect(logoutUrl({ LOCAL_DEV: 'true' })).toBe('/login/');
+	});
+	it('logoutUrl recusa destino que não é http(s) nem caminho local', () => {
+		for (const bad of ['javascript:alert(1)', '//evil.com', 'auth.exemplo.com'])
+			expect(() => logoutUrl({ LOGOUT_URL: bad })).toThrow();
+	});
+
+	async function serve(url: string | null) {
+		const s = createServer(
+			createApp({
+				db: openDb(join(dir, 'logout.db')),
+				whoami: async () => USER,
+				staticDir: join(dir, 'build'),
+				logoutUrl: url
+			})
+		);
+		await new Promise<void>((ok) => s.listen(0, '127.0.0.1', () => ok()));
+		const addr = s.address();
+		return { s, at: `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}` };
+	}
+
+	it('GET /logout redireciona para o logout do provedor, não para a SPA', async () => {
+		const { s, at } = await serve('https://auth.exemplo.com/logout');
+		try {
+			const res = await fetch(`${at}/logout`, { redirect: 'manual' });
+			expect(res.status).toBe(302);
+			expect(res.headers.get('location')).toBe('https://auth.exemplo.com/logout');
+			expect(res.headers.get('cache-control')).toBe('no-store');
+		} finally {
+			s.close();
+		}
+	});
+	it('GET /logout sem destino configurado falha visível (não serve a landing)', async () => {
+		const { s, at } = await serve(null);
+		try {
+			const res = await fetch(`${at}/logout`, { redirect: 'manual' });
+			expect(res.status).toBe(501);
+			expect(await res.text()).not.toContain('spa');
+		} finally {
+			s.close();
+		}
 	});
 });

@@ -5,10 +5,14 @@
 //   CF_ACCESS_AUD           "Application Audience (AUD) Tag" do app no Access
 //   CAIXA_ALLOWED_EMAILS    e-mails aceitos, separados por vírgula
 //   LOCAL_DEV=true          só em desenvolvimento: dispensa o Access
+//   TRUST_PROXY_USER=true   borda ForwardAuth (Tinyauth): confia em Remote-User/Remote-Email
+//   LOGOUT_URL              destino do botão Sair (obrigatório com TRUST_PROXY_USER),
+//                           ex.: https://auth.danielvm.net/logout
 import { createServer } from 'node:http';
 import * as Sentry from '@sentry/node';
 import { accessVerifier, localVerifier, proxyUserVerifier } from './access.mjs';
 import { createApp } from './app.mjs';
+import { logoutUrl } from './logout.mjs';
 import { openDb } from './db.mjs';
 
 const env = process.env;
@@ -33,12 +37,16 @@ const whoami =
 					allowedEmails: (env.CAIXA_ALLOWED_EMAILS ?? '').split(',')
 				});
 
+const logout = logoutUrl(env);
+if (!logout) log({ event: 'config', warning: 'LOGOUT_URL ausente: GET /logout responde 501' });
+
 const db = openDb(env.CAIXA_DB ?? '/data/caixa.db');
 const app = createApp({
 	db,
 	whoami,
 	staticDir: new URL('../build', import.meta.url).pathname,
-	log
+	log,
+	logoutUrl: logout
 });
 const port = Number(env.PORT ?? 3000);
 

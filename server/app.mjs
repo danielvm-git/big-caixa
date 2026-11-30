@@ -1,5 +1,6 @@
 // Servidor do caixa: o site estático (build/) e a API no mesmo endereço.
 //   GET  /up                         saúde (Kamal), sem login
+//   GET  /logout                     302 para o logout da borda (server/logout.mjs)
 //   GET  /api/me                     { email } de quem está logado
 //   GET  /api/leitura/:colecao[/:p]  leitura (server/leitura.mjs)
 //   POST /api/escrita                escrita (server/escrita.mjs)
@@ -96,9 +97,9 @@ function staticFile(root, pathname) {
 
 /**
  * @param {{ db: import('node:sqlite').DatabaseSync, whoami: (req: any) => Promise<string|null>,
- *           staticDir: string, log?: (event: object) => void }} deps
+ *           staticDir: string, log?: (event: object) => void, logoutUrl?: string | null }} deps
  */
-export function createApp({ db, whoami, staticDir, log = () => {} }) {
+export function createApp({ db, whoami, staticDir, log = () => {}, logoutUrl = null }) {
 	const root = resolve(staticDir);
 	/**
 	 * @param {import('node:http').IncomingMessage} req
@@ -116,6 +117,13 @@ export function createApp({ db, whoami, staticDir, log = () => {} }) {
 		};
 		try {
 			if (path === '/up') return reply(200, { status: 'ok' });
+
+			if (path === '/logout') {
+				if (req.method !== 'GET' && req.method !== 'HEAD') return reply(405, { error: 'method' });
+				// Sem destino, falha visível: servir a SPA aqui parecia "voltar à landing logado".
+				if (!logoutUrl) return reply(501, { error: 'logout not configured' });
+				return reply(302, '', { location: logoutUrl });
+			}
 
 			if (path === '/api' || path.startsWith('/api/')) {
 				const email = await whoami(req);
