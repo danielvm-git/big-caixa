@@ -9,13 +9,14 @@ COPY . .
 RUN npm run build
 
 FROM node:24-slim
-# Produção: Coolify + Traefik ForwardAuth (Tinyauth). Ver docs/DEPLOY.md.
+# Produção: Coolify + Pocket ID OIDC nativo.
 ENV NODE_ENV=production \
     PORT=3000 \
     CAIXA_DB=/data/caixa.db \
-    TRUST_PROXY_USER=true \
-    LOGOUT_URL=https://auth.danielvm.net/logout \
-    LOGOUT_RETURN_URL=/login/
+    OIDC_ISSUER=https://id.danielvm.net \
+    OIDC_REDIRECT_URL=https://caixa.danielvm.net/auth/callback \
+    OIDC_POST_LOGOUT_URL=https://caixa.danielvm.net/login/ \
+    OIDC_REQUIRED_GROUP=household
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force

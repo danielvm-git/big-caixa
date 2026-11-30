@@ -11,6 +11,10 @@ export function repoVersion() {
 			.trim();
 		return tag.replace(/^v/, '');
 	} catch {
+		try {
+			const ver = readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim();
+			if (ver) return ver.replace(/^v/, '');
+		} catch {}
 		const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 		return pkg.version;
 	}
