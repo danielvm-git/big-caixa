@@ -22,6 +22,10 @@
 
 	let email = $derived(getSession()?.email ?? '');
 	let menu = $state('open');
+	let lmTipo = $state('emprestimo');
+	let lmPara = $state('');
+	let lmValor = $state('');
+	let lmNota = $state('');
 	let mobile = $state(false);
 	onMount(() => {
 		const mq = window.matchMedia('(max-width: 767px)');
@@ -99,7 +103,7 @@
 				>
 					R
 				</button>
-				<span class="sb-email">{email}</span>
+				{#if !v.s.conta}<span class="sb-email">{email}</span>{/if}
 			</div>{/if}
 	</aside>
 
@@ -182,6 +186,21 @@
 							×
 						</button>
 					</span>{/if}
+			</div>
+		{/if}
+		{#if v.ledgerError}
+			<div
+				role="alert"
+				style="{v.card}margin-bottom:12px;border-color:var(--terra);display:flex;gap:12px;align-items:center;flex-wrap:wrap"
+			>
+				<i class="ph ph-cloud-slash" style="font-size:22px;color:var(--terra)"></i>
+				<div style="flex:1;min-width:200px">
+					<b>Não foi possível ler o livro agora.</b>
+					<div style="color:var(--mut);font-size:13px">
+						Nada se perdeu. Verifique a conexão e tente de novo.
+					</div>
+				</div>
+				<button type="button" onclick={v.retryLedger} style={v.btnP}>Tentar de novo</button>
 			</div>
 		{/if}
 		<div class="canvas-body">
@@ -1065,6 +1084,75 @@
 								{v.nextLabel}
 							</button>
 						</div>{/if}
+				</div>
+			</div>
+		</div>{/if}
+
+	{#if v.lm}<div
+			style="position:fixed;inset:0;background:rgba(10,12,24,.45);display:flex;align-items:center;justify-content:center;z-index:50"
+		>
+			<div
+				role="dialog"
+				aria-label="Registrar empréstimo, ajuda ou racha"
+				style="{v.card}width:min(420px,92vw);display:flex;flex-direction:column;gap:12px"
+			>
+				<b>Registrar empréstimo / ajuda / racha</b>
+				<span style="font-size:13px;color:var(--mut)">
+					{v.lm.loja}: vincule esta compra a uma pessoa. Empréstimo e ajuda aparecem em Quem deve a
+					quem.
+				</span>
+				<label style="display:flex;flex-direction:column;gap:4px;font-size:13px">
+					Tipo
+					<select
+						bind:value={lmTipo}
+						style="border-radius:8px;border:1px solid var(--ln);padding:8px"
+					>
+						<option value="emprestimo">Empréstimo</option>
+						<option value="ajuda">Ajuda</option>
+						<option value="racha">Racha</option>
+					</select>
+				</label>
+				<label style="display:flex;flex-direction:column;gap:4px;font-size:13px">
+					Para quem
+					<select
+						bind:value={lmPara}
+						style="border-radius:8px;border:1px solid var(--ln);padding:8px"
+					>
+						<option value="">Escolha…</option>
+						{#each v.lm.pessoas as p}<option value={p.id}>{p.n}</option>{/each}
+					</select>
+				</label>
+				<label style="display:flex;flex-direction:column;gap:4px;font-size:13px">
+					Valor (R$)
+					<input
+						bind:value={lmValor}
+						placeholder={v.lm.valor}
+						inputmode="decimal"
+						style="border-radius:8px;border:1px solid var(--ln);padding:8px"
+					/>
+				</label>
+				<label style="display:flex;flex-direction:column;gap:4px;font-size:13px">
+					Nota
+					<input
+						bind:value={lmNota}
+						style="border-radius:8px;border:1px solid var(--ln);padding:8px"
+					/>
+				</label>
+				<div style="display:flex;gap:8px">
+					<button type="button" onclick={v.closeModalLm} style={v.btn}>Cancelar</button>
+					<button
+						type="button"
+						onclick={() =>
+							v.saveVinculo({
+								tipo: lmTipo,
+								para: lmPara,
+								valor: lmValor || v.lm.valor,
+								nota: lmNota
+							})}
+						style={v.btnP}
+					>
+						Registrar
+					</button>
 				</div>
 			</div>
 		</div>{/if}

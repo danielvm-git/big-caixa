@@ -154,6 +154,9 @@
 			<div style="color:var(--mut);font-size:14px">
 				Nenhuma compra em {v.perLabel} com esses filtros. Que tal ampliar o período?
 			</div>
+			<div style="margin-top:12px">
+				<button type="button" onclick={v.retryLedger} style={v.btn}>Tentar de novo</button>
+			</div>
 		</div>{/if}
 	{#if v.ds.error}<div style="{v.card}text-align:center;padding:48px;border-color:var(--terra)">
 			<i class="ph ph-cloud-slash" style="font-size:36px;color:var(--terra)"></i>

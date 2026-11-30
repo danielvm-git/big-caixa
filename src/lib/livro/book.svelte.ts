@@ -1140,7 +1140,7 @@ export class Book {
 						(s.ledger ? '—' : pr.orig === 'Cartão' ? 'Itaú Visa · fatura out/26' : 'Itaú Conta'),
 					chip: () => this.set({ picker: pr.id }),
 					paraQuem: pr.pessoa || 'ninguém ainda',
-					openLm: () => this.openModalLm(pr.id)
+					openLm: () => this.set({ modalLm: { compraId: pr.id } })
 				}
 			: {};
 		// viagens
@@ -1953,6 +1953,7 @@ export class Book {
 				empty: s.ds === 'empty',
 				error: s.ds === 'error'
 			},
+			retryLedger: () => this.reloadLedger(),
 			retry: () =>
 				this.set({ ds: 'loading' }, () => setTimeout(() => this.set({ ds: 'normal' }), 900)),
 			skel: [1, 2, 3, 4, 5, 6],
@@ -2072,6 +2073,38 @@ export class Book {
 			hojeDevemAReceber: devemRes ? c2(devemRes.aReceber) : '—',
 			hojeDevemVoce: devemRes ? c2(0) : '—',
 			modalLm: !!s.modalLm,
+			// Formulário "Isto é empréstimo / ajuda / racha" (compra → vínculo entre pessoas).
+			lm: (() => {
+				if (!s.modalLm || !s.ledger) return null;
+				const compra = s.ledger.compras.find((x) => x.id === s.modalLm.compraId);
+				const eu = s.ledger.pessoas.find((p) => p.relacao === 'eu') || s.ledger.pessoas[0];
+				return {
+					loja: compra ? compra.loja : 'Compra',
+					valor: compra ? String((compra.valor_total_centavos || 0) / 100).replace('.', ',') : '',
+					euId: eu ? eu.id : null,
+					pessoas: s.ledger.pessoas
+						.filter((p) => !eu || p.id !== eu.id)
+						.map((p) => ({ id: p.id, n: p.apelido || p.nome }))
+				};
+			})(),
+			saveVinculo: (f) => {
+				const lm = s.modalLm;
+				const eu = s.ledger?.pessoas.find((p) => p.relacao === 'eu') || s.ledger?.pessoas[0];
+				const valor = Math.round(Number(String(f.valor).replace(',', '.')) * 100);
+				if (!lm || !eu || !f.para || !Number.isFinite(valor) || valor <= 0) {
+					this.toast('Escolha a pessoa e o valor');
+					return;
+				}
+				return this.gravarVinculo({
+					id: 'v-' + Date.now(),
+					tipo: f.tipo,
+					de_pessoa_id: eu.id,
+					para_pessoa_id: f.para,
+					compra_id: lm.compraId,
+					valor_centavos: valor,
+					nota: f.nota || null
+				});
+			},
 			modalAm: s.modalAm,
 			novaPessoaNome: s.novaPessoaNome,
 			wzStep: s.wzStep,
@@ -2177,6 +2210,14 @@ export class Book {
 			pn,
 			closePanel: () => this.set({ panel: null }),
 			mkRule: () => {
+				if (s.ledger) {
+					this.gravar(
+						{ op: 'criar_regra_compra', compra_id: pr.id },
+						null,
+						'Regra criada: ' + pr.loja + ' → ' + (pr.cat || 'Compras')
+					);
+					return;
+				}
 				this.setState((st) => ({
 					rules: [['Loja contém “' + pr.loja + '”', pr.cat || 'Compras', 0], ...st.rules]
 				}));
@@ -2184,6 +2225,14 @@ export class Book {
 			},
 			goTrip: () => this.drill('viagens', { trip: pr.trip, panel: null }),
 			markExtra: () => {
+				if (s.ledger) {
+					this.gravar(
+						{ op: 'marcar_extraordinaria', compra_id: pr.id },
+						null,
+						'Marcada como extraordinária: fora do ritmo normal'
+					);
+					return;
+				}
 				this.setState((st) => ({
 					rows: st.rows.map((r) => (r.id === pr.id ? { ...r, extra: true } : r))
 				}));
