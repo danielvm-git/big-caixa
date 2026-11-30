@@ -43,6 +43,7 @@ export type Ledger = {
 	month: number;
 	mesAtual: string;
 	months: Record<string, MesDoc[]>;
+	monthsCompetencia?: Record<string, MesDoc[]>;
 	sankey: Record<string, SankeyDoc[]>;
 	compras: CompraDoc[];
 	referencia: Record<string, ReferenciaDoc[]>;

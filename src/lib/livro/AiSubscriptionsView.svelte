@@ -55,6 +55,13 @@
 		editRenewalDate = sub.renewal_date ? sub.renewal_date.split('T')[0] : '';
 	}
 
+	// Campo vazio não vira zero: sem valor, a escrita não mexe no saldo nem no gasto.
+	function numeroOuNada(x: unknown): number | undefined {
+		if (x === '' || x === null || x === undefined) return undefined;
+		const n = Number(x);
+		return Number.isFinite(n) ? n : undefined;
+	}
+
 	function closeEditModal() {
 		editingSub = null;
 	}
@@ -65,8 +72,8 @@
 		try {
 			await atualizarAiSubscription({
 				provider_key: editingSub.provider_key,
-				balance_usd: Number(editBalance),
-				month_spent_usd: Number(editMonthSpend),
+				balance_usd: numeroOuNada(editBalance),
+				month_spent_usd: numeroOuNada(editMonthSpend),
 				renewal_date: editRenewalDate || undefined
 			});
 			closeEditModal();

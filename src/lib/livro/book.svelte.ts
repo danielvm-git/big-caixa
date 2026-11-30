@@ -84,10 +84,32 @@ const PATH = {
 const ROUTE_CASA = new Set(['mapa', 'pessoas', 'pessoa', 'empregados', 'custo', 'devem']);
 const LEDGER_ROUTES = new Set(['hoje', 'visao', 'fluxo', 'mes', 'compras', 'ano', 'metas']);
 
+const OVERLAYS = {
+	cmd: { fechado: false, aberta: (v) => !!v },
+	panel: { fechado: null, aberta: (v) => v != null },
+	picker: { fechado: null, aberta: (v) => v != null },
+	modalAm: { fechado: false, aberta: (v) => !!v },
+	modalLm: { fechado: null, aberta: (v) => v != null },
+	closeStep: { fechado: -1, aberta: (v) => v >= 0 },
+	wzStep: { fechado: -1, aberta: (v) => v >= 0 }
+};
+const TUDO_FECHADO = Object.fromEntries(Object.entries(OVERLAYS).map(([k, o]) => [k, o.fechado]));
+
 export class Book {
+	// SM-OVERLAY (docs/STATE_MACHINES.md): no máximo uma sobreposição aberta. Abrir uma
+	// fecha as outras, venha a abertura de onde vier (botão, atalho ou setState direto).
 	setState(update, cb = undefined) {
-		const patch = typeof update === 'function' ? update(this.state) : update;
-		if (patch) Object.assign(this.state, patch);
+		let patch = typeof update === 'function' ? update(this.state) : update;
+		if (patch) {
+			const abre = Object.keys(OVERLAYS).filter((k) => k in patch && OVERLAYS[k].aberta(patch[k]));
+			if (abre.length) {
+				patch = { ...patch };
+				for (const [k, o] of Object.entries(OVERLAYS)) {
+					if (!(k in patch) && o.aberta(this.state[k])) patch[k] = o.fechado;
+				}
+			}
+			Object.assign(this.state, patch);
+		}
 		if (typeof cb === 'function') queueMicrotask(cb);
 	}
 	open(r) {
@@ -102,7 +124,7 @@ export class Book {
 		forgot: false,
 		sent: false,
 		loginErr: false,
-		email: 'rafael@casa.exemplo',
+		email: '',
 		pwd: '',
 		route: 'hoje',
 		ledger: null,
@@ -129,6 +151,7 @@ export class Book {
 		simple: false,
 		cat: 'Restaurantes',
 		mes: 10,
+		mesSel: null,
 		trip: 'lisboa',
 		diary: false,
 		proj: 'cozinha',
@@ -254,7 +277,7 @@ export class Book {
 			if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
 				e.preventDefault();
 				this.setState({ cmd: true, q: '' });
-			} else if (e.key === 'Escape') this.setState({ cmd: false, picker: null, panel: null });
+			} else if (e.key === 'Escape') this.setState({ ...TUDO_FECHADO });
 			else if (
 				this.state.route === 'compras' &&
 				this.state.auth &&
@@ -318,6 +341,32 @@ export class Book {
 	gravarVinculo(payload) {
 		return this.gravar({ op: 'criar_vinculo', ...payload }, { modalLm: null }, 'Registro criado');
 	}
+	/** Muda a categoria das compras na tela já (otimista). `mapa`: compra_id → categoria_id. */
+	aplicarCategorias(mapa) {
+		this.setState((st) => ({
+			ledger: {
+				...st.ledger,
+				compras: st.ledger.compras.map((c) =>
+					c.id in mapa ? { ...c, categoria_id: mapa[c.id] } : c
+				)
+			}
+		}));
+	}
+	/** Grava a categoria de cada compra, uma de cada vez. Falha: avisa e relê o livro. */
+	async escreverCategorias(pares) {
+		try {
+			for (const [id, cat] of pares) {
+				await caixaWrite({
+					op: 'reclassificar_compra',
+					compra_id: id,
+					categoria_id: cat ?? 'outros'
+				});
+			}
+		} catch {
+			this.toast('Não foi possível gravar agora');
+			await this.reloadLedger();
+		}
+	}
 	gravarLugar(payload) {
 		return this.gravar({ op: 'upsert_lugar', ...payload }, null, 'Lugar salvo');
 	}
@@ -343,23 +392,71 @@ export class Book {
 		});
 		return true;
 	}
+	/** Livro vazio, para a tela mostrar o erro de leitura sem cair no protótipo. */
+	ledgerVazio() {
+		const d = new Date();
+		const year = d.getFullYear();
+		const month = d.getMonth() + 1;
+		return {
+			year,
+			month,
+			mesAtual: year + '-' + String(month).padStart(2, '0'),
+			months: {},
+			monthsCompetencia: {},
+			sankey: {},
+			compras: [],
+			referencia: {},
+			regras: [],
+			viagens: [],
+			ferias: [],
+			importacoes: [],
+			faturasPendentes: [],
+			pendencias: null,
+			pessoas: [],
+			lugares: [],
+			vinculos: [],
+			contratos: [],
+			contas: [],
+			blocos: []
+		};
+	}
+	/** O livro da tela: o carregado, ou um vazio quando a leitura falhou (SM-LEDGER error). */
+	livroAtual() {
+		if (this.state.ledger) return this.state.ledger;
+		return this.state.ledgerError ? this.ledgerVazio() : null;
+	}
+	stateView() {
+		if (this.state.ledger || !this.state.ledgerError) return this.state;
+		return { ...this.state, ledger: this.livroAtual() };
+	}
+	/** O livro com os meses na base escolhida: Caixa (padrão) ou Competência. */
+	ledgerBase() {
+		const L = this.livroAtual();
+		if (!L || !this.state.base || !L.monthsCompetencia) return L;
+		return { ...L, months: L.monthsCompetencia };
+	}
 	escopoAtual() {
-		if (!this.state.ledger) return null;
+		if (!this.livroAtual()) return null;
 		return ESCOPOS[this.state.esc % ESCOPOS.length]?.id ?? null;
 	}
 	chavesAtivas() {
-		const L = this.state.ledger;
+		const L = this.livroAtual();
 		if (!L) return [];
-		if (this.state.per === 2) return chavesDoAno(L.year, L.month);
-		if (this.state.route === 'mes') {
-			const mes = Math.min(Math.max(this.state.mes + 1, 1), L.month);
+		if (this.state.route === 'mes' && this.state.mesSel != null) {
+			const mes = Math.min(Math.max(this.state.mesSel + 1, 1), L.month);
 			return [L.year + '-' + String(mes).padStart(2, '0')];
 		}
+		if (this.state.per === 2) return chavesDoAno(L.year, L.month);
 		if (this.state.per === 1) {
 			const d = new Date(L.year, L.month - 2, 1);
 			return [d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')];
 		}
 		return [L.year + '-' + String(L.month).padStart(2, '0')];
+	}
+	/** Índice (0-11) do mês mostrado quando só um mês está ativo. */
+	mesAtivoIdx() {
+		const k = this.chavesAtivas()[0];
+		return k ? Number(k.slice(5)) - 1 : -1;
 	}
 	chavesAnteriores() {
 		const keys = this.chavesAtivas();
@@ -369,7 +466,7 @@ export class Book {
 		return [d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')];
 	}
 	tableRows() {
-		const s = this.state;
+		const s = this.stateView();
 		if (!s.ledger) return s.rows;
 		const keys = this.chavesAtivas();
 		const esc = this.escopoAtual();
@@ -394,8 +491,10 @@ export class Book {
 					pago: ((c.valor_pago_centavos ?? c.valor_total_centavos) || 0) / 100,
 					estornada: !!c.estornada,
 					orig: escopoNome(c.escopo),
-					extra: false,
-					sub: false,
+					conta: (s.ledger.contas || []).find((x) => x.id === c.conta_id)?.nome || '',
+					catId: c.categoria_id || null,
+					extra: !!c.extraordinario,
+					sub: c.categoria_id === 'streaming',
 					pendente: PENDENTE.has(c.categoria_id || ''),
 					pessoa: pn,
 					hasP: !!pn
@@ -415,12 +514,12 @@ export class Book {
 		});
 	}
 	cats() {
-		if (this.state.ledger) {
+		if (this.livroAtual()) {
 			const atual = somaPorCategoria(
-				linhas(this.state.ledger, this.chavesAtivas(), this.escopoAtual())
+				linhas(this.ledgerBase(), this.chavesAtivas(), this.escopoAtual())
 			);
 			const antes = somaPorCategoria(
-				linhas(this.state.ledger, this.chavesAnteriores(), this.escopoAtual())
+				linhas(this.ledgerBase(), this.chavesAnteriores(), this.escopoAtual())
 			);
 			return [...atual.entries()]
 				.filter(([, v]) => v > 0)
@@ -434,9 +533,9 @@ export class Book {
 		return this.CV.map(([n, v, p]) => ({ n, v, p, b: this.CATS[n] }));
 	}
 	sankey() {
-		if (this.state.ledger) {
+		if (this.livroAtual()) {
 			const keys = this.chavesAtivas();
-			const links = keys.flatMap((k) => this.state.ledger.sankey?.[k] ?? []);
+			const links = keys.flatMap((k) => this.livroAtual().sankey?.[k] ?? []);
 			return desenharSankey(
 				links,
 				(v) => this.R(v, true),
@@ -583,7 +682,7 @@ export class Book {
 		};
 	}
 	renderVals() {
-		const s = this.state,
+		const s = this.stateView(),
 			self = this,
 			R = (v) => this.R(v),
 			c2 = (v) => this.R(v, true);
@@ -606,7 +705,8 @@ export class Book {
 					['fluxo', 'Fluxo de caixa'],
 					['mes', 'Mês e categorias'],
 					['compras', 'Compras e lançamentos'],
-					['entradas', 'Entradas contábeis']
+					['entradas', 'Entradas contábeis'],
+					['ano', 'Ano e projeção']
 				]
 			},
 			{
@@ -696,7 +796,10 @@ export class Book {
 		const PER = s.ledger
 			? [
 					rotuloMes(s.ledger.year, s.ledger.month),
-					rotuloMes(s.ledger.year, Math.max(1, s.ledger.month - 1)),
+					(() => {
+						const d = new Date(s.ledger.year, s.ledger.month - 2, 1);
+						return rotuloMes(d.getFullYear(), d.getMonth() + 1);
+					})(),
 					'Ano ' + s.ledger.year
 				]
 			: ['Novembro 2026', 'Outubro 2026', 'Ano 2026'];
@@ -706,7 +809,9 @@ export class Book {
 		const hr = agora.getHours(),
 			quem = s.ledger ? 'Daniel' : 'Rafael',
 			greet = (hr < 12 ? 'Bom dia, ' : hr < 18 ? 'Boa tarde, ' : 'Boa noite, ') + quem;
-		const linhasAtivas = s.ledger ? linhas(s.ledger, this.chavesAtivas(), this.escopoAtual()) : [];
+		const linhasAtivas = s.ledger
+			? linhas(this.ledgerBase(), this.chavesAtivas(), this.escopoAtual())
+			: [];
 		const totalRec = s.ledger ? somaRecorrente(linhasAtivas) : 14980;
 		const totalExtra = s.ledger ? somaExtraordinario(linhasAtivas) : 0;
 		const totalReal = totalRec;
@@ -764,9 +869,9 @@ export class Book {
 		const scopes = s.ledger
 			? ['casa', 'pessoal', 'familia'].map((id) => {
 					const serie = chavesDoAno(s.ledger.year, s.ledger.month).map((k) =>
-						soma(linhas(s.ledger, [k], id))
+						soma(linhas(this.ledgerBase(), [k], id))
 					);
-					const v = soma(linhas(s.ledger, this.chavesAtivas(), id));
+					const v = soma(linhas(this.ledgerBase(), this.chavesAtivas(), id));
 					return {
 						n: escopoNome(id),
 						v: c2(v),
@@ -797,7 +902,7 @@ export class Book {
 		const pendRows = s.ledger ? [] : s.pend;
 		const pen = s.ledger?.pendencias;
 		const pendN = s.ledger
-			? (pen?.sem_regra_n ?? 0) + (pen?.faturas_n ?? 0) + (pen?.transferencias_n ?? 0)
+			? this.tableRows().filter((r) => r.pendente || !r.cat).length
 			: pendRows.length;
 		const pendTot = s.ledger
 			? c2(pen?.sem_regra_v ?? 0)
@@ -856,19 +961,24 @@ export class Book {
 		});
 		// mes
 		const fac = s.ledger ? 1 : this.SER[s.mes] / 19610,
-			months = this.MN.slice(0, s.ledger ? s.ledger.month : 11).map((l, i) => ({
-				l,
-				bg: s.mes === i ? 'var(--sun)' : 'var(--sf)',
-				col: s.mes === i ? 'var(--onsun)' : 'var(--ink)',
-				go: () => this.set({ mes: i })
-			}));
+			months = this.MN.slice(0, s.ledger ? s.ledger.month : 11).map((l, i) => {
+				const on = s.ledger
+					? this.chavesAtivas().length === 1 && this.mesAtivoIdx() === i
+					: s.mes === i;
+				return {
+					l,
+					bg: on ? 'var(--sun)' : 'var(--sf)',
+					col: on ? 'var(--onsun)' : 'var(--ink)',
+					go: () => this.set({ mes: i, mesSel: i })
+				};
+			});
 		const tot = cl.reduce((a, c) => a + c.v * fac, 0),
 			mx = Math.max(1, ...cl.map((c) => c.v));
 		const serieDe = (nome) => {
 			if (!s.ledger) return null;
 			const id = (CATEGORIAS.find((c) => c.nome === nome) || {}).id;
 			return chavesDoAno(s.ledger.year, s.ledger.month).map(
-				(k) => somaPorCategoria(linhas(s.ledger, [k], this.escopoAtual())).get(id) || 0
+				(k) => somaPorCategoria(linhas(this.ledgerBase(), [k], this.escopoAtual())).get(id) || 0
 			);
 		};
 		const catRows = cl.map((c) => {
@@ -958,15 +1068,16 @@ export class Book {
 		const lanc = vis.map((r) => ({
 			date: r.date,
 			loja: r.loja,
-			conta:
-				r.orig === 'Cartão'
+			conta: s.ledger
+				? r.conta || '—'
+				: r.orig === 'Cartão'
 					? 'Itaú Visa'
 					: r.orig === 'Boleto'
 						? 'Itaú Conta'
 						: r.orig === 'Pix'
 							? 'Itaú Conta'
 							: 'Nubank',
-			fat: r.orig === 'Cartão' ? 'Out/26' : '—',
+			fat: !s.ledger && r.orig === 'Cartão' ? 'Out/26' : '—',
 			v: c2(-r.pago),
 			col: 'var(--terra)',
 			st: r.cat ? 'Classificada' : 'Pendente de revisão',
@@ -1002,7 +1113,8 @@ export class Book {
 			bg: s.ds === k ? 'var(--sf2)' : 'transparent',
 			go: () => this.set({ ds: k })
 		}));
-		const catNames = Object.keys(this.CATS);
+		const CATS_LIVRO = CATEGORIAS.filter((c) => c.id !== 'outros' && c.id !== 'cartao_sem_detalhe');
+		const catNames = s.ledger ? CATS_LIVRO.map((c) => c.nome) : Object.keys(this.CATS);
 		const pr =
 			this.tableRows().find((r) => r.id === s.panel) ||
 			s.pend
@@ -1023,10 +1135,12 @@ export class Book {
 					...rowOf(pr),
 					total: c2(pr.total),
 					pago: c2(pr.pago),
-					conta: pr.orig === 'Cartão' ? 'Itaú Visa · fatura out/26' : 'Itaú Conta',
+					conta:
+						pr.conta ||
+						(s.ledger ? '—' : pr.orig === 'Cartão' ? 'Itaú Visa · fatura out/26' : 'Itaú Conta'),
 					chip: () => this.set({ picker: pr.id }),
 					paraQuem: pr.pessoa || 'ninguém ainda',
-					openLm: () => this.openModalLm(pr.id)
+					openLm: () => this.set({ modalLm: { compraId: pr.id } })
 				}
 			: {};
 		// viagens
@@ -1324,7 +1438,23 @@ export class Book {
 							: 'repeating-linear-gradient(45deg,var(--N),var(--N) 4px,transparent 4px,transparent 8px)',
 					bd: i < 10 ? '0' : '1.5px solid var(--N)'
 				}));
-		const saveM = (2400 * s.cut) / 100;
+		const restauranteMedia = (() => {
+			if (!s.ledger) return 2400;
+			let total = 0;
+			let n = 0;
+			for (const [mes, rs] of Object.entries(s.ledger.months)) {
+				if (mes > s.ledger.mesAtual) continue;
+				const v = rs
+					.filter((r) => r.categoria_id === 'restaurantes')
+					.reduce((a, r) => a + r.custo_recorrente + r.custo_extraordinario, 0);
+				if (v > 0) {
+					total += v;
+					n++;
+				}
+			}
+			return n ? total / n : 0;
+		})();
+		const saveM = (restauranteMedia * s.cut) / 100;
 		const periodoMeta = s.ledger ? this.chavesAtivas()[0] || s.ledger.mesAtual : '';
 		const meta503020 = s.ledger ? metas503020(s.ledger, periodoMeta) : null;
 		const idLetra = { necessidade: 'N', desejo: 'D', futuro: 'F' };
@@ -1573,7 +1703,7 @@ export class Book {
 		const cst = s.closeStep;
 		const cs = s.ledger
 			? cst >= 0
-				? { summary: cst === 0, s5: cst === 5, nav: cst >= 0 && cst < 6 }
+				? { summary: cst >= 0 && cst < 5, s5: cst === 5, nav: cst >= 0 && cst < 6 }
 				: { summary: false, nav: false }
 			: {
 					s0: cst === 0,
@@ -1644,24 +1774,48 @@ export class Book {
 			: 0;
 		const closeAnoTotal = realizadoAno + projecaoAno;
 		const pickRow = s.picker;
-		const pickList = catNames.map((n) => ({
-			n,
-			b: this.CATS[n],
-			bx: this.bx(this.CATS[n]),
-			pick: () => {
-				const id = s.picker;
-				const old = s.rows.find((r) => r.id === id);
-				this.setState((st) => ({
-					rows: st.rows.map((r) => (r.id === id ? { ...r, cat: n, lock: true } : r)),
-					pend: st.pend.filter((p) => p.id !== id),
-					picker: null
+		const pickList = s.ledger
+			? CATS_LIVRO.map((c) => ({
+					n: c.nome,
+					b: c.bloco || null,
+					bx: this.bx(c.bloco || null),
+					pick: () => {
+						const id = s.picker;
+						const compra = s.ledger.compras.find((x) => x.id === id);
+						const antes = compra ? compra.categoria_id : null;
+						this.aplicarCategorias({ [id]: c.id });
+						this.setState({ picker: null });
+						this.escreverCategorias([[id, c.id]]);
+						this.toast(
+							(compra ? compra.loja : 'Compra') +
+								' agora é ' +
+								c.nome +
+								' (manual, vence as regras)',
+							() => {
+								this.aplicarCategorias({ [id]: antes });
+								this.escreverCategorias([[id, antes]]);
+							}
+						);
+					}
+				}))
+			: catNames.map((n) => ({
+					n,
+					b: this.CATS[n],
+					bx: this.bx(this.CATS[n]),
+					pick: () => {
+						const id = s.picker;
+						const old = s.rows.find((r) => r.id === id);
+						this.setState((st) => ({
+							rows: st.rows.map((r) => (r.id === id ? { ...r, cat: n, lock: true } : r)),
+							pend: st.pend.filter((p) => p.id !== id),
+							picker: null
+						}));
+						this.toast(
+							(old ? old.loja : 'Compra') + ' agora é ' + n + ' (manual, vence as regras)',
+							() => this.setState((st) => ({ rows: st.rows.map((r) => (r.id === id ? old : r)) }))
+						);
+					}
 				}));
-				this.toast(
-					(old ? old.loja : 'Compra') + ' agora é ' + n + ' (manual, vence as regras)',
-					() => this.setState((st) => ({ rows: st.rows.map((r) => (r.id === id ? old : r)) }))
-				);
-			}
-		}));
 		const showApp = s.auth;
 		return {
 			themeStyle,
@@ -1714,7 +1868,7 @@ export class Book {
 			perLabel: PER[s.per],
 			escLabel: ESC[s.esc],
 			baseLabel: s.base ? 'Competência' : 'Caixa',
-			cyclePer: () => this.set({ per: (s.per + 1) % 3 }),
+			cyclePer: () => this.set({ per: (s.per + 1) % 3, mesSel: null }),
 			cycleEsc: () => this.set({ esc: (s.esc + 1) % (s.ledger ? ESCOPOS.length : 5) }),
 			toggleBase: () => this.set({ base: s.base ? 0 : 1 }),
 			filt: !!s.filt,
@@ -1799,6 +1953,7 @@ export class Book {
 				empty: s.ds === 'empty',
 				error: s.ds === 'error'
 			},
+			retryLedger: () => this.reloadLedger(),
 			retry: () =>
 				this.set({ ds: 'loading' }, () => setTimeout(() => this.set({ ds: 'normal' }), 900)),
 			skel: [1, 2, 3, 4, 5, 6],
@@ -1812,9 +1967,26 @@ export class Book {
 			bulkCat: (e) => {
 				const n = e.target.value;
 				if (!n) return;
-				const ids = Object.keys(s.sel)
-					.filter((k) => s.sel[k])
-					.map(Number);
+				const marcados = Object.keys(s.sel).filter((k) => s.sel[k]);
+				if (s.ledger) {
+					const cat = CATEGORIAS.find((c) => c.nome === n);
+					if (!cat || !marcados.length) return;
+					const antes = Object.fromEntries(
+						marcados.map((id) => [
+							id,
+							s.ledger.compras.find((x) => x.id === id)?.categoria_id ?? null
+						])
+					);
+					this.aplicarCategorias(Object.fromEntries(marcados.map((id) => [id, cat.id])));
+					this.setState({ sel: {} });
+					this.escreverCategorias(marcados.map((id) => [id, cat.id]));
+					this.toast(marcados.length + ' compras classificadas como ' + n, () => {
+						this.aplicarCategorias(antes);
+						this.escreverCategorias(Object.entries(antes));
+					});
+					return;
+				}
+				const ids = marcados.map(Number);
 				const old = s.rows;
 				this.setState((st) => ({
 					rows: st.rows.map((r) => (ids.includes(r.id) ? { ...r, cat: n, lock: true } : r)),
@@ -1874,20 +2046,26 @@ export class Book {
 			casaPins,
 			casaEmpty: !s.ledger?.lugares?.length,
 			emps,
-			custoItens: (s.ledger?.months[s.ledger.mesAtual] ?? [])
-				.filter((m) => m.escopo === 'casa')
-				.map((m) => {
-					const cat = categoria(m.categoria_id);
-					return {
-						id: m.categoria_id,
-						nome: cat?.nome ?? m.categoria_id,
-						recorrente: c2(m.custo_recorrente),
-						extraordinario: c2(m.custo_extraordinario),
-						totalVal: m.custo_recorrente + m.custo_extraordinario,
-						total: c2(m.custo_recorrente + m.custo_extraordinario)
-					};
-				})
-				.sort((a, b) => b.totalVal - a.totalVal),
+			custoItens: (() => {
+				if (!s.ledger) return [];
+				const por = new Map();
+				for (const m of linhas(this.ledgerBase(), this.chavesAtivas(), 'casa')) {
+					const x = por.get(m.categoria_id) || { rec: 0, ext: 0 };
+					x.rec += m.custo_recorrente;
+					x.ext += m.custo_extraordinario;
+					por.set(m.categoria_id, x);
+				}
+				return [...por.entries()]
+					.map(([id, x]) => ({
+						id,
+						nome: categoria(id)?.nome ?? id,
+						recorrente: c2(x.rec),
+						extraordinario: c2(x.ext),
+						totalVal: x.rec + x.ext,
+						total: c2(x.rec + x.ext)
+					}))
+					.sort((a, b) => b.totalVal - a.totalVal);
+			})(),
 			goDevem: () => this.nav('devem'),
 			goMapa: () => this.nav('mapa'),
 			fluxoVinculosNota:
@@ -1895,6 +2073,38 @@ export class Book {
 			hojeDevemAReceber: devemRes ? c2(devemRes.aReceber) : '—',
 			hojeDevemVoce: devemRes ? c2(0) : '—',
 			modalLm: !!s.modalLm,
+			// Formulário "Isto é empréstimo / ajuda / racha" (compra → vínculo entre pessoas).
+			lm: (() => {
+				if (!s.modalLm || !s.ledger) return null;
+				const compra = s.ledger.compras.find((x) => x.id === s.modalLm.compraId);
+				const eu = s.ledger.pessoas.find((p) => p.relacao === 'eu') || s.ledger.pessoas[0];
+				return {
+					loja: compra ? compra.loja : 'Compra',
+					valor: compra ? String((compra.valor_total_centavos || 0) / 100).replace('.', ',') : '',
+					euId: eu ? eu.id : null,
+					pessoas: s.ledger.pessoas
+						.filter((p) => !eu || p.id !== eu.id)
+						.map((p) => ({ id: p.id, n: p.apelido || p.nome }))
+				};
+			})(),
+			saveVinculo: (f) => {
+				const lm = s.modalLm;
+				const eu = s.ledger?.pessoas.find((p) => p.relacao === 'eu') || s.ledger?.pessoas[0];
+				const valor = Math.round(Number(String(f.valor).replace(',', '.')) * 100);
+				if (!lm || !eu || !f.para || !Number.isFinite(valor) || valor <= 0) {
+					this.toast('Escolha a pessoa e o valor');
+					return;
+				}
+				return this.gravarVinculo({
+					id: 'v-' + Date.now(),
+					tipo: f.tipo,
+					de_pessoa_id: eu.id,
+					para_pessoa_id: f.para,
+					compra_id: lm.compraId,
+					valor_centavos: valor,
+					nota: f.nota || null
+				});
+			},
 			modalAm: s.modalAm,
 			novaPessoaNome: s.novaPessoaNome,
 			wzStep: s.wzStep,
@@ -1906,16 +2116,26 @@ export class Book {
 			wzNext: () => this.set({ wzStep: Math.min(2, s.wzStep + 1) }),
 			wzDone: async () => {
 				this.set({ wzStep: -1 });
-				this.toast('Casa montada no livro');
+				await this.gravar(
+					{ op: 'upsert_lugar', id: 'casa', nome: 'Casa', tipo: 'casa' },
+					null,
+					'Casa montada no livro'
+				);
 			},
 			setNovaPessoaNome: (e) => this.set({ novaPessoaNome: e.target.value }),
-			saveNovaPessoa: () =>
-				this.gravarPessoa({
+			saveNovaPessoa: () => {
+				const nome = (s.novaPessoaNome || '').trim();
+				if (!nome) {
+					this.toast('Escreva um nome para a pessoa');
+					return;
+				}
+				return this.gravarPessoa({
 					id: 'p-' + Date.now(),
-					nome: s.novaPessoaNome || 'Nova pessoa',
+					nome,
 					relacao: '',
 					circulo: 'Família'
-				}),
+				});
+			},
 			metasVinculoNota:
 				'Valores a receber de empréstimos só entram no bloco Futuro quando voltarem ao livro.',
 			tl,
@@ -1956,8 +2176,8 @@ export class Book {
 					],
 			cut: s.cut,
 			setCut: (e) => this.set({ cut: +e.target.value }),
-			saveM: R(saveM),
-			saveY: R(saveM * 12),
+			saveM: s.ledger ? c2(saveM) : R(saveM),
+			saveY: s.ledger ? c2(saveM * 12) : R(saveM * 12),
 			yearEnd: s.ledger ? c2(closeAnoTotal) : R(215000 - saveM),
 			closeAnoTotal: s.ledger ? c2(closeAnoTotal) : '',
 			showMetasGoals: !s.ledger,
@@ -1990,6 +2210,14 @@ export class Book {
 			pn,
 			closePanel: () => this.set({ panel: null }),
 			mkRule: () => {
+				if (s.ledger) {
+					this.gravar(
+						{ op: 'criar_regra_compra', compra_id: pr.id },
+						null,
+						'Regra criada: ' + pr.loja + ' → ' + (pr.cat || 'Compras')
+					);
+					return;
+				}
 				this.setState((st) => ({
 					rules: [['Loja contém “' + pr.loja + '”', pr.cat || 'Compras', 0], ...st.rules]
 				}));
@@ -1997,6 +2225,14 @@ export class Book {
 			},
 			goTrip: () => this.drill('viagens', { trip: pr.trip, panel: null }),
 			markExtra: () => {
+				if (s.ledger) {
+					this.gravar(
+						{ op: 'marcar_extraordinaria', compra_id: pr.id },
+						null,
+						'Marcada como extraordinária: fora do ritmo normal'
+					);
+					return;
+				}
 				this.setState((st) => ({
 					rows: st.rows.map((r) => (r.id === pr.id ? { ...r, extra: true } : r))
 				}));
@@ -2012,13 +2248,23 @@ export class Book {
 			closeCmd: () => this.set({ cmd: false }),
 			cmdList,
 			closeOpen: cst >= 0,
-			closeW: ((cst + 1) / 7) * 100 + '%',
-			closeStepLabel: cst < 6 ? 'Passo ' + (cst + 1) + ' de 6' : 'Concluído',
+			closeW: s.ledger ? (cst < 5 ? '50%' : '100%') : ((cst + 1) / 7) * 100 + '%',
+			closeStepLabel: s.ledger
+				? cst < 5
+					? 'Passo 1 de 2'
+					: cst === 5
+						? 'Passo 2 de 2'
+						: 'Concluído'
+				: cst < 6
+					? 'Passo ' + (cst + 1) + ' de 6'
+					: 'Concluído',
 			closeX: () => this.set({ closeStep: -1 }),
 			cs,
 			nextLabel: cst === 5 ? 'Fechar o mês' : 'Continuar',
-			closeNext: () => this.set({ closeStep: cst + 1 }),
-			closePrev: () => this.set({ closeStep: Math.max(0, cst - 1) }),
+			// Com o livro real há dois passos (resumo e empréstimos); o último só fecha a tela.
+			closeNext: () =>
+				s.ledger ? this.set({ closeStep: cst < 5 ? 5 : -1 }) : this.set({ closeStep: cst + 1 }),
+			closePrev: () => this.set({ closeStep: s.ledger && cst >= 5 ? 0 : Math.max(0, cst - 1) }),
 			importLabel: s.importDone ? '✓ Importado' : 'Importar o que falta',
 			fakeImport: () => this.set({ importDone: true }),
 			approveHigh: () => {
@@ -2035,7 +2281,8 @@ export class Book {
 			toastMsg: s.toast ? s.toast.m : '',
 			toastUndo: !!(s.toast && s.toast.u),
 			undo: () => {
-				s.toast.u();
+				const t = this.state.toast;
+				if (t && t.u) t.u();
 				this.set({ toast: null });
 			},
 			expired: s.expired

@@ -17,3 +17,14 @@ export async function fetchServerSession(): Promise<{ token: string; email: stri
 	const body = (await res.json()) as { email?: string };
 	return body.email ? { token: 'access', email: body.email } : null;
 }
+
+/** Qual borda de login está na frente (`access`, `proxy`, `local`); null se não souber. */
+export async function fetchEdgeMode(): Promise<string | null> {
+	try {
+		const res = await fetch('/api/me', { credentials: 'same-origin' });
+		const body = (await res.json()) as { mode?: string };
+		return typeof body.mode === 'string' ? body.mode : null;
+	} catch {
+		return null;
+	}
+}

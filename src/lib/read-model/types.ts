@@ -19,6 +19,7 @@ export type CompraDoc = {
 	conta_id?: string;
 	categoria_id: string | null;
 	escopo: string;
+	extraordinario?: number;
 	pessoa_id?: string | null;
 };
 

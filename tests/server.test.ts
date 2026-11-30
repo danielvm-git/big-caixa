@@ -81,8 +81,8 @@ describe('acesso', () => {
 		expect((await get('/api/me', false)).status).toBe(401);
 		expect((await post({ op: 'upsert_lugar', nome: 'x' }, false)).status).toBe(401);
 	});
-	it('/api/me devolve o e-mail', async () => {
-		expect(await (await get('/api/me')).json()).toEqual({ email: USER });
+	it('/api/me devolve o e-mail e a borda de login', async () => {
+		expect(await (await get('/api/me')).json()).toEqual({ email: USER, mode: 'access' });
 	});
 });
 

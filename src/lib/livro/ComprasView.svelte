@@ -2,6 +2,10 @@
 	import { book } from '$lib/livro/book.svelte';
 
 	let v = $derived(book.view());
+	// Com livro real, "vazio" vem dos dados: nenhuma linha no período e nos filtros.
+	let vazio = $derived(
+		!v.sample && v.ds.normal && (v.vLanc ? v.lanc.length === 0 : v.rows.length === 0)
+	);
 </script>
 
 <div style="display:flex;flex-direction:column;gap:12px;animation:up .3s">
@@ -21,13 +25,15 @@
 				{q.l}
 			</button>{/each}
 		<div style="flex:1"></div>
-		<span style="font-size:12px;color:var(--mut)">Estado:</span>
-		{#each v.dsTabs as d}<button
-				onclick={d.go}
-				style="border:0;background:{d.bg};color:var(--ink);border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer"
-			>
-				{d.l}
-			</button>{/each}
+		{#if v.sample}
+			<span style="font-size:12px;color:var(--mut)">Estado:</span>
+			{#each v.dsTabs as d}<button
+					onclick={d.go}
+					style="border:0;background:{d.bg};color:var(--ink);border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer"
+				>
+					{d.l}
+				</button>{/each}
+		{/if}
 	</div>
 	{#if v.selN}<div
 			style="background:var(--sun);color:var(--onsun);border-radius:12px;padding:8px 14px;display:flex;gap:12px;align-items:center;font-size:14px;animation:up .2s"
@@ -46,7 +52,7 @@
 				Limpar
 			</button>
 		</div>{/if}
-	{#if v.ds.normal}<div style="{v.card}padding:0;overflow:auto">
+	{#if v.ds.normal && !vazio}<div style="{v.card}padding:0;overflow:auto">
 			{#if v.vCompras}<div style="min-width:900px">
 					<div
 						style="{v.gridC}font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:10px 14px"
@@ -142,11 +148,14 @@
 					style="height:34px;border-radius:8px;background:var(--sf2);animation:pulse 1.2s infinite"
 				></div>{/each}
 		</div>{/if}
-	{#if v.ds.empty}<div style="{v.card}text-align:center;padding:48px">
+	{#if v.ds.empty || vazio}<div style="{v.card}text-align:center;padding:48px">
 			<i class="ph ph-notebook" style="font-size:36px;color:var(--mut)"></i>
 			<div style="font:600 20px 'Source Serif 4',serif;margin-top:8px">Sem dados nesse período</div>
 			<div style="color:var(--mut);font-size:14px">
-				Nenhuma compra em novembro com esses filtros. Que tal ampliar o período?
+				Nenhuma compra em {v.perLabel} com esses filtros. Que tal ampliar o período?
+			</div>
+			<div style="margin-top:12px">
+				<button type="button" onclick={v.retryLedger} style={v.btn}>Tentar de novo</button>
 			</div>
 		</div>{/if}
 	{#if v.ds.error}<div style="{v.card}text-align:center;padding:48px;border-color:var(--terra)">

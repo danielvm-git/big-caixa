@@ -21,7 +21,7 @@
 					<span style={v.bl}>{v.paceNote}</span>
 				</span>
 			</div>
-			{#if v.extraNote}<div style="font-size:13px;color:var(--terra);margin:-6px 0 10px">
+			{#if v.extraNote}<div style="font-size:13px;color:var(--terra);margin:-6px 0 10px;{v.bl}">
 					{v.extraNote}
 				</div>{/if}
 			<div style="position:relative;height:14px;border-radius:7px;background:var(--sf2)">
@@ -116,25 +116,30 @@
 		</div>
 		<div style={v.card}>
 			<div style="font:600 17px 'Source Serif 4',serif;margin-bottom:10px">Por vir</div>
-			<div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
-				<div style="display:flex;gap:10px">
-					<i class="ph ph-credit-card" style="font-size:20px"></i><span style="flex:1">
-						Fatura Nubank vence em 28/11 <span style="color:var(--mut)">(5 dias)</span>
-					</span><b style="font-variant-numeric:tabular-nums;{v.bl}">R$ 4.812</b>
-				</div>
-				<div style="display:flex;gap:10px">
-					<i class="ph ph-airplane-tilt" style="font-size:20px"></i><span style="flex:1">
-						Férias de dezembro em <b>28 dias</b><br /><span style="color:var(--mut);font-size:12px">
-							já gasto: <span style={v.bl}>R$ 1.150</span> de entrada
+			{#if !v.sample}<div style="color:var(--mut);font-size:14px">
+					Nada a vencer registrado no livro ainda.
+				</div>{:else}
+				<div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
+					<div style="display:flex;gap:10px">
+						<i class="ph ph-credit-card" style="font-size:20px"></i><span style="flex:1">
+							Fatura Nubank vence em 28/11 <span style="color:var(--mut)">(5 dias)</span>
+						</span><b style="font-variant-numeric:tabular-nums;{v.bl}">R$ 4.812</b>
+					</div>
+					<div style="display:flex;gap:10px">
+						<i class="ph ph-airplane-tilt" style="font-size:20px"></i><span style="flex:1">
+							Férias de dezembro em <b>28 dias</b><br /><span
+								style="color:var(--mut);font-size:12px"
+							>
+								já gasto: <span style={v.bl}>R$ 1.150</span> de entrada
+							</span>
 						</span>
-					</span>
-				</div>
-				<div style="display:flex;gap:10px">
-					<i class="ph ph-repeat" style="font-size:20px"></i><span style="flex:1">
-						3 assinaturas renovam em dezembro
-					</span><b style="font-variant-numeric:tabular-nums;{v.bl}">R$ 214</b>
-				</div>
-			</div>
+					</div>
+					<div style="display:flex;gap:10px">
+						<i class="ph ph-repeat" style="font-size:20px"></i><span style="flex:1">
+							3 assinaturas renovam em dezembro
+						</span><b style="font-variant-numeric:tabular-nums;{v.bl}">R$ 214</b>
+					</div>
+				</div>{/if}
 		</div>
 	</div>
 	<div style="display:flex;gap:10px;flex-wrap:wrap">

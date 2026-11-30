@@ -13,6 +13,7 @@
 		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest run",
 		"test:e2e": "playwright test",
+		"test:e2e:real": "CAIXA_BUILD_DIR=build-e2e vite build && playwright test -c playwright.real.config.ts",
 		"preflight": "bash scripts/preflight.sh",
 		"start": "node server/index.mjs",
 		"dev:server": "mkdir -p local && LOCAL_DEV=true CAIXA_DB=local/caixa.db PORT=8787 node --watch server/index.mjs"

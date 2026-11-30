@@ -12,7 +12,7 @@ import { createServer } from 'node:http';
 import * as Sentry from '@sentry/node';
 import { accessVerifier, localVerifier, proxyUserVerifier } from './access.mjs';
 import { createApp } from './app.mjs';
-import { logoutUrl } from './logout.mjs';
+import { edgeMode, logoutUrl } from './logout.mjs';
 import { openDb } from './db.mjs';
 
 const env = process.env;
@@ -46,7 +46,8 @@ const app = createApp({
 	whoami,
 	staticDir: new URL('../build', import.meta.url).pathname,
 	log,
-	logoutUrl: logout
+	logoutUrl: logout,
+	edgeMode: edgeMode(env)
 });
 const port = Number(env.PORT ?? 3000);
 

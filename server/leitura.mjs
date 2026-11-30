@@ -34,6 +34,15 @@ const SQL_MES = `
 	       CAST(custo_extraordinario AS REAL) AS custo_extraordinario
 	FROM v_custo_mensal`;
 
+// Mesma forma de SQL_MES, mas agrupada pela data de competência (base "Competência").
+const SQL_MES_COMP = `
+	SELECT mes_competencia AS mes, escopo, categoria_id,
+	       CAST(round(sum(CASE WHEN extraordinario = 0 THEN custo ELSE 0 END), 2) AS REAL) AS custo_recorrente,
+	       CAST(round(sum(CASE WHEN extraordinario = 1 THEN custo ELSE 0 END), 2) AS REAL) AS custo_extraordinario
+	FROM v_custo
+	WHERE mes_competencia >= ? AND mes_competencia <= ?
+	GROUP BY mes_competencia, escopo, categoria_id`;
+
 const SQL_SANKEY = `
 	SELECT periodo, nivel, origem, destino, CAST(valor AS REAL) AS valor, coalesce(tipo, '') AS tipo
 	FROM sankey_link`;
@@ -66,6 +75,9 @@ export function rows(db, colecao, periodo) {
 			        CAST(c.valor_pago_centavos AS REAL) AS valor_pago_centavos,
 			        c.parcelas, c.parcelas_pagas, c.estornada, c.conta_id,
 			        c.categoria_id, coalesce(c.escopo, '') AS escopo,
+			        coalesce((SELECT max(l2.extraordinario) FROM compra_lancamento cl2
+			                  JOIN fato_lancamento l2 ON l2.id = cl2.lancamento_id
+			                  WHERE cl2.compra_id = c.id), 0) AS extraordinario,
 			        p.pessoa_id
 			 FROM compra c
 			 LEFT JOIN (
@@ -371,6 +383,11 @@ export function rows(db, colecao, periodo) {
 			(months[r.mes] ??= []).push(r);
 		}
 		/** @type {Record<string, Row[]>} */
+		const monthsCompetencia = {};
+		for (const r of all(db, SQL_MES_COMP, startMes, periodo)) {
+			(monthsCompetencia[r.mes] ??= []).push(r);
+		}
+		/** @type {Record<string, Row[]>} */
 		const sankey = {};
 		for (const r of all(
 			db,
@@ -382,6 +399,7 @@ export function rows(db, colecao, periodo) {
 		}
 		return {
 			months,
+			monthsCompetencia,
 			sankey,
 			compras: rows(db, 'compra', null),
 			referencia: { [periodo]: rows(db, 'referencia', periodo) },

@@ -1,10 +1,11 @@
 version: 1
-active_flow: build_epic
+active_flow: fix_bug
 active_epic: null
-active_branch: main
+active_branch: fix/e04-uat-defects
+active_bug_id: null
 last_merged_pr: 8
-commit_sha: 4470ae1
-status: done
+commit_sha: 0edd85d
+status: in_progress
 steps:
   step_1_audit_and_cleanup: done
   step_2_deferred_items: done
@@ -13,9 +14,34 @@ steps:
   e01_onda_1_ui_primitives: done
   e02_onda_2_topbar_taxonomy: done
   e03_onda_3_native_routing: done
+bug_cycle:
+  current_step: 3
+  completed_steps: [1, 2]
 handoff:
-  next_skill: orchestrate-project
-  context: 'Onda 3 (Epic e03) successfully built, verified, merged via PR #8, and deployed to BigBase.'
+  next_skill: develop-tdd
+  context: 'HEAD 0edd85d: faixas servidor/auth e UI parciais commitadas. Vitest 142/19 — só book-store.test.ts vermelho. Executor c784082a na faixa Book. Baseline histórico permanece em harness 5c9c9f1. e2e real ainda não revalidado no HEAD.'
+baseline:
+  date: '2026-11-30'
+  harness_commit: 5c9c9f1
+  preflight: fail
+  lint: pass
+  typecheck: pass
+  vitest:
+    passed: 135
+    failed: 26
+    total: 161
+  e2e_real:
+    passed: 36
+    failed: 23
+    total: 59
+head_progress:
+  date: '2026-11-30'
+  commit: 0edd85d
+  vitest:
+    passed: 142
+    failed: 19
+    total: 161
+    failing_file: tests/book-store.test.ts
 decisions:
   - id: D-001
     gate: strangler_fig_phase2
@@ -53,3 +79,6 @@ decisions:
   - id: D-012
     gate: release_branch_e03
     reason: Released feat/e03-onda-3-native-routing via PR #8, verified all CI checks, squash-merged to main, verified CI and production deployment to BigBase.
+  - id: D-013
+    gate: release_branch
+    reason: Não fundir a rede vermelha na main. Um branch só, fix/e04-uat-defects. O PR abre quando Preflight, Vitest, e2e real, lint e typecheck estiverem verdes. Baseline 2026-11-30 no commit 5c9c9f1 - vitest 135 passou / 26 falhou; e2e real 36 passou / 23 falhou.

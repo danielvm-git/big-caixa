@@ -82,6 +82,9 @@ jobs:
       - name: E2E Test
         run: npm run test:e2e
 
+      - name: E2E real (servidor + SQLite)
+        run: npm run test:e2e:real
+
   build:
     needs: [test]
     runs-on: ubuntu-22.04

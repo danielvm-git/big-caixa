@@ -22,3 +22,14 @@ export function logoutUrl(env) {
 	if (env.TRUST_PROXY_USER === 'true') return null;
 	return '/cdn-cgi/access/logout';
 }
+
+/**
+ * Qual borda de login está na frente (uma fonte só, a mesma do logout).
+ * @param {Record<string, string | undefined>} env
+ * @returns {'access' | 'proxy' | 'local'}
+ */
+export function edgeMode(env) {
+	if (env.LOCAL_DEV === 'true') return 'local';
+	if (env.TRUST_PROXY_USER === 'true') return 'proxy';
+	return 'access';
+}

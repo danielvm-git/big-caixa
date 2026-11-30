@@ -72,7 +72,7 @@ export function getThemeTokens(dark: boolean) {
 export function getThemeStyle(dark: boolean): string {
 	const tokens = getThemeTokens(dark);
 	return (
-		'display:flex;min-height:100vh;height:100vh;overflow:hidden;font-family:Inter,system-ui,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);' +
+		'font-family:Inter,system-ui,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);' +
 		Object.entries(tokens)
 			.map(([k, v]) => `--${k}:${v}`)
 			.join(';')

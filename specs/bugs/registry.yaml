@@ -1,0 +1,320 @@
+# Registro de defeitos do e04 (UAT). Baseline 2026-11-30, harness 5c9c9f1.
+# Vitest 135 passou / 26 falhou. E2E real 36 passou / 23 falhou.
+# Fechado em 2026-11-30: vitest 161 passou, e2e real 60 passou, e2e 1 passou.
+# Fechar só com o teste citado verde. BUG-001 permanece fixed.
+bugs:
+  - bug_id: BUG-001
+    date: 2026-11-30
+    status: fixed
+    severity: high
+    priority: p0
+    scope: auth
+    summary: Sair não encerrava a sessão atrás do Tinyauth
+    tests: []
+    file: specs/bugs/BUG-001-logout-tinyauth.md
+  - bug_id: BUG-002
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: high
+    priority: p0
+    scope: server
+    lane: server
+    summary: quitar_vinculo não existe e fato_vinculo.status não tem CHECK
+    tests:
+      [
+        SC-e04s08-P0-01,
+        SC-e04s08-P0-02,
+        SC-e04s08-P1-03,
+        SC-e04s08-P1-04,
+        SC-e04s08-P1-05,
+        SC-e04s08-P1-06
+      ]
+    file: specs/bugs/BUG-002.md
+  - bug_id: BUG-003
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: high
+    priority: p0
+    scope: server
+    lane: server
+    summary: Reclassificar compra, criar regra e marcar extraordinária não gravam
+    tests: [SC-e04s06-P0-04, SC-e04s06-P1-06, SC-e04s06-P2-07]
+    file: specs/bugs/BUG-003.md
+  - bug_id: BUG-004
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p2
+    scope: server
+    lane: server
+    summary: /api/me não diz a borda de login
+    tests: [SC-e04s09-P2-01, SC-e04s09-P2-05]
+    file: specs/bugs/BUG-004.md
+    note: SC-e04s09-P2-05 passou nesta rodada; SC-e04s09-P2-01 falhou
+  - bug_id: BUG-005
+    date: 2026-11-30
+    status: closed
+    severity: medium
+    priority: p0
+    scope: server
+    lane: server
+    summary: Log da API sem vazamento — verde na rodada
+    tests: [SC-e04s09-P0-03]
+    file: specs/bugs/BUG-005.md
+    evidence: pass
+  - bug_id: BUG-006
+    date: 2026-11-30
+    status: closed
+    severity: medium
+    priority: p2
+    scope: server
+    lane: server
+    summary: Bootstrap de 5 mil linhas — verde na rodada
+    tests: [SC-e04s09-P2-04]
+    file: specs/bugs/BUG-006.md
+    evidence: pass
+  - bug_id: BUG-007
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: high
+    priority: p0
+    scope: views
+    lane: views
+    summary: Privacidade não borra nota extra e partilha de escopo
+    tests: [SC-e04s04-P0-06, SC-e04s04-P0-06b]
+    file: specs/bugs/BUG-007.md
+  - bug_id: BUG-008
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p2
+    scope: views
+    lane: views
+    summary: Privacidade e tema sem nome acessível
+    tests: [SC-e04s04-P2-10]
+    file: specs/bugs/BUG-008.md
+  - bug_id: BUG-009
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p1
+    scope: views
+    lane: views
+    summary: Nota fiscal fixa, botões de depuração e período vazio
+    tests: [SC-e04s05-P1-05, SC-e04s05-P2-06]
+    file: specs/bugs/BUG-009.md
+  - bug_id: BUG-010
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p1
+    scope: book
+    lane: book
+    summary: Período de Hoje não vale em Mês; janeiro volta para janeiro
+    tests: [SC-e04s03-P1-08, SC-e04s03-P1-05]
+    file: specs/bugs/BUG-010.md
+  - bug_id: BUG-011
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p1
+    scope: book
+    lane: book
+    summary: Competência só troca o rótulo
+    tests: [SC-e04s03-P1-07]
+    file: specs/bugs/BUG-011.md
+  - bug_id: BUG-012
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p1
+    scope: book
+    lane: book
+    summary: Filtros Assinaturas e Extraordinárias vazios
+    tests: [SC-e04s03-P1-16]
+    file: specs/bugs/BUG-012.md
+  - bug_id: BUG-013
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: high
+    priority: p0
+    scope: book
+    lane: book
+    summary: Lote não reclassifica e Desfazer não restaura
+    tests: [SC-e04s06-P0-05]
+    file: specs/bugs/BUG-013.md
+  - bug_id: BUG-014
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: high
+    priority: p0
+    scope: book
+    lane: book
+    summary: Seletor de categoria usa as categorias do protótipo
+    tests: [SC-e04s06-P0-04b, SC-e04s06-P0-04]
+    file: specs/bugs/BUG-014.md
+  - bug_id: BUG-015
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: low
+    priority: p2
+    scope: book
+    lane: book
+    summary: Cortar restaurantes usa o valor do protótipo
+    tests: [SC-e04s03-P2-18]
+    file: specs/bugs/BUG-015.md
+  - bug_id: BUG-016
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p1
+    scope: book
+    lane: book
+    summary: Conta do painel é a do protótipo
+    tests: [SC-e04s05-P1-05]
+    file: specs/bugs/BUG-016.md
+  - bug_id: BUG-017
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p1
+    scope: book
+    lane: book
+    summary: Textos do protótipo com livro real e no erro de carga
+    tests: [SC-e04s03-P1-12, SC-e04s10-P1-01, SC-e04s05-P1-01b, SC-e04s06-P1-08b]
+    file: specs/bugs/BUG-017.md
+  - bug_id: BUG-018
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: low
+    priority: p2
+    scope: book
+    lane: book
+    summary: Busca não acha a tela Ano
+    tests: [SC-e04s03-P2-23]
+    file: specs/bugs/BUG-018.md
+  - bug_id: BUG-019
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: low
+    priority: p2
+    scope: book
+    lane: book
+    summary: Fechamento com passos vazios
+    tests: [SC-e04s10-P2-03, SC-e04s03-P2-22]
+    file: specs/bugs/BUG-019.md
+  - bug_id: BUG-020
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p1
+    scope: book
+    lane: book
+    summary: Nome vazio grava Nova pessoa; a API aceita nome vazio
+    tests: [SC-e04s02-P1-06, SC-e04s02-P1-05]
+    file: specs/bugs/BUG-020.md
+  - bug_id: BUG-021
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p2
+    scope: book
+    lane: book
+    summary: Mais de uma sobreposição aberta
+    tests: [SC-e04s10-P2-04, SC-e04s10-P2-07, SC-e04s10-P2-08]
+    file: specs/bugs/BUG-021.md
+  - bug_id: BUG-022
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: low
+    priority: p3
+    scope: book
+    lane: book
+    summary: Desfazer sem toast quebra
+    tests: [SC-e04s10-P3-05]
+    file: specs/bugs/BUG-022.md
+  - bug_id: BUG-023
+    date: 2026-11-30
+    status: closed
+    severity: medium
+    priority: p1
+    scope: book
+    lane: book
+    summary: Duplo clique no navegador — verde na rodada; F7 segue fechado
+    tests: [SC-e04s12-P1-01, SC-e04s12-P1-02, SC-e04s12-P1-03]
+    file: specs/bugs/BUG-023.md
+    evidence: pass
+  - bug_id: BUG-024
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: low
+    priority: p2
+    scope: book
+    lane: book
+    summary: Ficha da pessoa com texto fixo
+    tests: [SC-e04s05-P2-10]
+    file: specs/bugs/BUG-024.md
+  - bug_id: BUG-025
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p1
+    scope: book
+    lane: book
+    summary: Custo da casa, pendências e assistente não seguem o livro
+    tests: [SC-e04s03-P2-19, SC-e04s03-P1-20, SC-e04s05-P3-16]
+    file: specs/bugs/BUG-025.md
+  - bug_id: BUG-026
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: medium
+    priority: p1
+    scope: views
+    lane: views
+    summary: Leitura fora do ar não oferece Tentar de novo
+    tests: [SC-e04s06-P1-08]
+    file: specs/bugs/BUG-026.md
+  - bug_id: BUG-027
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: low
+    priority: p2
+    scope: views
+    lane: views
+    summary: Rota desconhecida não volta a Hoje nem avisa
+    tests: [SC-e04s04-P2-04]
+    file: specs/bugs/BUG-027.md
+  - bug_id: BUG-028
+    date: 2026-11-30
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
+    severity: high
+    priority: p0
+    scope: book
+    lane: book
+    summary: Saldo vazio no modal de IA zera o saldo
+    tests: [SC-e04s02-P0-02]
+    file: specs/bugs/BUG-028.md
