@@ -138,6 +138,16 @@
 			</span>
 		</button>
 		<div style="flex:1"></div>
+		{#if v.showLedgerContext && !mobile}
+			<LedgerContextBar
+				perLabel={v.perLabel}
+				escLabel={v.escLabel}
+				baseLabel={v.baseLabel}
+				onCyclePer={v.cyclePer}
+				onCycleEsc={v.cycleEsc}
+				onToggleBase={v.toggleBase}
+			/>
+		{/if}
 		<button
 			onclick={v.togglePriv}
 			title="Modo privacidade"
@@ -155,7 +165,7 @@
 	<main class="canvas">
 		<div class="canvas-top">
 			<div style="font-size:13px;color:var(--mut)">{v.crumb}</div>
-			{#if v.showLedgerContext}
+			{#if v.showLedgerContext && mobile}
 				<div style="flex:1"></div>
 				<LedgerContextBar
 					perLabel={v.perLabel}
