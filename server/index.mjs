@@ -6,11 +6,20 @@
 //   CAIXA_ALLOWED_EMAILS    e-mails aceitos, separados por vírgula
 //   LOCAL_DEV=true          só em desenvolvimento: dispensa o Access
 import { createServer } from 'node:http';
+import * as Sentry from '@sentry/node';
 import { accessVerifier, localVerifier, proxyUserVerifier } from './access.mjs';
 import { createApp } from './app.mjs';
 import { openDb } from './db.mjs';
 
 const env = process.env;
+if (env.SENTRY_DSN) {
+	Sentry.init({
+		dsn: env.SENTRY_DSN,
+		environment: env.NODE_ENV ?? 'production',
+		sendDefaultPii: false,
+		tracesSampleRate: 0
+	});
+}
 const log = (event) => console.log(JSON.stringify({ time: new Date().toISOString(), ...event }));
 
 const whoami =

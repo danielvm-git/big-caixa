@@ -45,6 +45,7 @@
 		"node": ">=22"
 	},
 	"dependencies": {
+		"@sentry/node": "^11.21.0",
 		"jose": "^6.2.18"
 	}
 }
