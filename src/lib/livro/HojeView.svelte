@@ -21,7 +21,7 @@
 					<span style={v.bl}>{v.paceNote}</span>
 				</span>
 			</div>
-			{#if v.extraNote}<div style="font-size:13px;color:var(--terra);margin:-6px 0 10px">
+			{#if v.extraNote}<div style="font-size:13px;color:var(--terra);margin:-6px 0 10px;{v.bl}">
 					{v.extraNote}
 				</div>{/if}
 			<div style="position:relative;height:14px;border-radius:7px;background:var(--sf2)">

@@ -97,7 +97,7 @@
 					<div style="flex:2;background:var(--F)"></div>
 					<div style="flex:1;background:var(--mut)"></div>
 				</div>
-				<span style="color:var(--mut);font-size:12px">
+				<span style="color:var(--mut);font-size:12px;{v.bl}">
 					{#if v.real}{v.escopoShare}{:else}Casa 50% · Rafael 20% · Mariana 20% · Olivia 10%{/if}
 				</span>
 			</div>
