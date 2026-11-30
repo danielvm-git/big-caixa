@@ -1,6 +1,6 @@
 // Servidor do caixa: o site estático (build/) e a API no mesmo endereço.
 //   GET  /up                         saúde (Kamal), sem login
-//   GET  /logout                     302 para o logout da borda (server/logout.mjs)
+//   GET  /logout                     logout da borda → landing (server/logout.mjs)
 //   GET  /api/me                     { email, mode } de quem está logado
 //   GET  /api/leitura/:colecao[/:p]  leitura (server/leitura.mjs)
 //   POST /api/escrita                escrita (server/escrita.mjs)
@@ -9,6 +9,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { rows } from './leitura.mjs';
 import { NotFoundError, ValidationError, handle } from './escrita.mjs';
+import { isAbsoluteLogoutUrl, proxyLogoutCsp, proxyLogoutHtml } from './logout.mjs';
 
 const MAX_BODY = 64 * 1024;
 
@@ -97,7 +98,7 @@ function staticFile(root, pathname) {
 
 /**
  * @param {{ db: import('node:sqlite').DatabaseSync, whoami: (req: any) => Promise<string|null>,
- *           staticDir: string, log?: (event: object) => void, logoutUrl?: string | null, edgeMode?: 'access' | 'proxy' | 'local' }} deps
+ *           staticDir: string, log?: (event: object) => void, logoutUrl?: string | null, edgeMode?: 'access' | 'proxy' | 'local', logoutReturnUrl?: string }} deps
  */
 export function createApp({
 	db,
@@ -105,7 +106,8 @@ export function createApp({
 	staticDir,
 	log = () => {},
 	logoutUrl = null,
-	edgeMode = 'access'
+	edgeMode = 'access',
+	logoutReturnUrl = '/login/'
 }) {
 	const root = resolve(staticDir);
 	/**
@@ -129,6 +131,15 @@ export function createApp({
 				if (req.method !== 'GET' && req.method !== 'HEAD') return reply(405, { error: 'method' });
 				// Sem destino, falha visível: servir a SPA aqui parecia "voltar à landing logado".
 				if (!logoutUrl) return reply(501, { error: 'logout not configured' });
+				// Tinyauth termina em auth…/login; iframe limpa o cookie e volta para a landing do app.
+				if (edgeMode === 'proxy' && isAbsoluteLogoutUrl(logoutUrl)) {
+					const htmlHeaders = {
+						'content-type': 'text/html; charset=utf-8',
+						'content-security-policy': proxyLogoutCsp(logoutUrl)
+					};
+					if (req.method === 'HEAD') return reply(200, '', htmlHeaders);
+					return reply(200, proxyLogoutHtml(logoutUrl, logoutReturnUrl), htmlHeaders);
+				}
 				return reply(302, '', { location: logoutUrl });
 			}
 

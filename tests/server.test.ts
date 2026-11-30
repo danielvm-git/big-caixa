@@ -8,7 +8,7 @@ import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose';
 import { openDb } from '../server/db.mjs';
 import { createApp } from '../server/app.mjs';
 import { accessVerifier } from '../server/access.mjs';
-import { logoutUrl } from '../server/logout.mjs';
+import { logoutReturnUrl, logoutUrl } from '../server/logout.mjs';
 
 const SEED = `
 INSERT INTO ref_bloco (id, nome, nome_en, meta_pct, tipo_meta) VALUES ('necessidade', 'Necessidades', 'Needs', 50, 'teto');
@@ -323,18 +323,28 @@ describe('logout', () => {
 		).toBe('https://auth.exemplo.com/logout');
 		expect(logoutUrl({ LOCAL_DEV: 'true' })).toBe('/login/');
 	});
+	it('logoutReturnUrl: padrão /login/; LOGOUT_RETURN_URL só aceita caminho local', () => {
+		expect(logoutReturnUrl({})).toBe('/login/');
+		expect(logoutReturnUrl({ LOGOUT_RETURN_URL: '/login/' })).toBe('/login/');
+		expect(() => logoutReturnUrl({ LOGOUT_RETURN_URL: 'https://evil' })).toThrow();
+	});
 	it('logoutUrl recusa destino que não é http(s) nem caminho local', () => {
 		for (const bad of ['javascript:alert(1)', '//evil.com', 'auth.exemplo.com'])
 			expect(() => logoutUrl({ LOGOUT_URL: bad })).toThrow();
 	});
 
-	async function serve(url: string | null) {
+	async function serve(
+		url: string | null,
+		opts: { edgeMode?: 'access' | 'proxy' | 'local'; logoutReturnUrl?: string } = {}
+	) {
 		const s = createServer(
 			createApp({
 				db: openDb(join(dir, 'logout.db')),
 				whoami: async () => USER,
 				staticDir: join(dir, 'build'),
-				logoutUrl: url
+				logoutUrl: url,
+				edgeMode: opts.edgeMode ?? 'access',
+				logoutReturnUrl: opts.logoutReturnUrl ?? '/login/'
 			})
 		);
 		await new Promise<void>((ok) => s.listen(0, '127.0.0.1', () => ok()));
@@ -342,13 +352,28 @@ describe('logout', () => {
 		return { s, at: `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}` };
 	}
 
-	it('GET /logout redireciona para o logout do provedor, não para a SPA', async () => {
+	it('GET /logout (Access) redireciona para o logout do provedor, não para a SPA', async () => {
 		const { s, at } = await serve('https://auth.exemplo.com/logout');
 		try {
 			const res = await fetch(`${at}/logout`, { redirect: 'manual' });
 			expect(res.status).toBe(302);
 			expect(res.headers.get('location')).toBe('https://auth.exemplo.com/logout');
 			expect(res.headers.get('cache-control')).toBe('no-store');
+		} finally {
+			s.close();
+		}
+	});
+	it('GET /logout (proxy/Tinyauth): intersticial encerra na landing, não na UI do auth', async () => {
+		const { s, at } = await serve('https://auth.exemplo.com/logout', { edgeMode: 'proxy' });
+		try {
+			const res = await fetch(`${at}/logout`, { redirect: 'manual' });
+			expect(res.status).toBe(200);
+			expect(res.headers.get('content-type')).toContain('text/html');
+			expect(res.headers.get('cache-control')).toBe('no-store');
+			const html = await res.text();
+			expect(html).toContain('https://auth.exemplo.com/logout');
+			expect(html).toContain('/login/');
+			expect(html).not.toContain('spa');
 		} finally {
 			s.close();
 		}

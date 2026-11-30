@@ -6,13 +6,14 @@
 //   CAIXA_ALLOWED_EMAILS    e-mails aceitos, separados por vírgula
 //   LOCAL_DEV=true          só em desenvolvimento: dispensa o Access
 //   TRUST_PROXY_USER=true   borda ForwardAuth (Tinyauth): confia em Remote-User/Remote-Email
-//   LOGOUT_URL              destino do botão Sair (obrigatório com TRUST_PROXY_USER),
+//   LOGOUT_URL              logout da borda (obrigatório com TRUST_PROXY_USER),
 //                           ex.: https://auth.danielvm.net/logout
+//   LOGOUT_RETURN_URL       landing depois do logout (padrão /login/)
 import { createServer } from 'node:http';
 import * as Sentry from '@sentry/node';
 import { accessVerifier, localVerifier, proxyUserVerifier } from './access.mjs';
 import { createApp } from './app.mjs';
-import { edgeMode, logoutUrl } from './logout.mjs';
+import { edgeMode, logoutReturnUrl, logoutUrl } from './logout.mjs';
 import { openDb } from './db.mjs';
 
 const env = process.env;
@@ -47,7 +48,8 @@ const app = createApp({
 	staticDir: new URL('../build', import.meta.url).pathname,
 	log,
 	logoutUrl: logout,
-	edgeMode: edgeMode(env)
+	edgeMode: edgeMode(env),
+	logoutReturnUrl: logoutReturnUrl(env)
 });
 const port = Number(env.PORT ?? 3000);
 

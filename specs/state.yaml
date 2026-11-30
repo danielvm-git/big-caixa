@@ -2,7 +2,7 @@ version: 1
 active_flow: fix_bug
 active_epic: null
 active_branch: fix/e04-uat-defects
-active_bug_id: null
+active_bug_id: BUG-029
 last_merged_pr: 8
 commit_sha: 0edd85d
 status: in_progress
@@ -15,10 +15,10 @@ steps:
   e02_onda_2_topbar_taxonomy: done
   e03_onda_3_native_routing: done
 bug_cycle:
-  current_step: 3
-  completed_steps: [1, 2]
+  current_step: 5
+  completed_steps: [1, 2, 3, 4, 5]
 handoff:
-  next_skill: develop-tdd
+  next_skill: release-branch
   context: 'HEAD 0edd85d: faixas servidor/auth e UI parciais commitadas. Vitest 142/19 — só book-store.test.ts vermelho. Executor c784082a na faixa Book. Baseline histórico permanece em harness 5c9c9f1. e2e real ainda não revalidado no HEAD.'
 baseline:
   date: '2026-11-30'
