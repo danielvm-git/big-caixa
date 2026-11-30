@@ -10,9 +10,7 @@
 export type BootPhase = 'idle' | 'checking' | 'needs-login' | 'loading-ledger' | 'ready';
 
 export type BootEvent =
-	| { type: 'enter-app' }
-	| { type: 'session'; ok: boolean }
-	| { type: 'ledger-loaded' };
+	{ type: 'enter-app' } | { type: 'session'; ok: boolean } | { type: 'ledger-loaded' };
 
 /** Próxima fase. Evento que não se aplica à fase atual não muda nada. */
 export function nextPhase(phase: BootPhase, event: BootEvent): BootPhase {
