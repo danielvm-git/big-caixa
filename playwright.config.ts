@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
 	testDir: 'tests/e2e',
+	// tests/e2e/real roda com o servidor de verdade: playwright.real.config.ts.
+	testIgnore: /real\//,
 	fullyParallel: true,
 	reporter: 'list',
 	use: { baseURL: 'http://localhost:4173' },

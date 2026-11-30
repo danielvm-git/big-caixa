@@ -14,8 +14,8 @@ steps:
   e02_onda_2_topbar_taxonomy: done
   e03_onda_3_native_routing: done
 handoff:
-  next_skill: orchestrate-project
-  context: 'Onda 3 (Epic e03) successfully built, verified, merged via PR #8, and deployed to BigBase.'
+  next_skill: plan-work
+  context: 'plan-tests concluído para e04 (Rede de testes do UAT): specs/tech-architecture/e04-TEST_PLAN_LATEST.md, 70 cenários SC-e04sNN, 13 marcados para falhar hoje. Próximo: plan-work cria a cápsula specs/epics/e04-onda-4/ referenciando esses IDs.'
 decisions:
   - id: D-001
     gate: strangler_fig_phase2

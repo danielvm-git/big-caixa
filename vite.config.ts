@@ -12,8 +12,9 @@ export default defineConfig({
 		sveltekit({
 			alias: { $lib: 'src/lib' },
 			adapter: adapter({
-				pages: 'build',
-				assets: 'build',
+				// O e2e "real" (playwright.real.config.ts) gera um build de produção à parte.
+				pages: process.env.CAIXA_BUILD_DIR ?? 'build',
+				assets: process.env.CAIXA_BUILD_DIR ?? 'build',
 				fallback: '200.html',
 				strict: false
 			})

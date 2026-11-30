@@ -8,6 +8,7 @@ export default ts.config(
 	{
 		ignores: [
 			'build/',
+			'build-e2e/',
 			'.svelte-kit/',
 			'.claude/',
 			'node_modules/',
