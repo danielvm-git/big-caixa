@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { caixaWrite } from '$lib/write/caixa';
 	import { loadVinculos } from '$lib/read-model/client';
 	import type { VinculoDoc } from '$lib/read-model/types';
 	import { DataState, Money, PageHeader, SegmentedTabs } from '$lib/ui';
@@ -31,6 +32,21 @@
 			erro = true;
 		} finally {
 			carregando = false;
+		}
+	}
+
+	let quitando = $state(false);
+	async function quitar(id: string) {
+		if (quitando) return;
+		quitando = true;
+		try {
+			await caixaWrite({ op: 'quitar_vinculo', id });
+			await carregar();
+		} catch (e) {
+			console.error('Erro ao quitar vínculo:', e);
+			erro = true;
+		} finally {
+			quitando = false;
 		}
 	}
 
@@ -228,6 +244,16 @@
 						<span class="status-badge" class:quitado={vinculoAtivo.status === 'quitado'}>
 							{vinculoAtivo.status === 'quitado' ? '100% Liquidado' : 'Em Cobrança'}
 						</span>
+						{#if vinculoAtivo.status !== 'quitado'}
+							<button
+								type="button"
+								class="btn"
+								disabled={quitando}
+								onclick={() => quitar(vinculoAtivo.id)}
+							>
+								Marcar como quitado
+							</button>
+						{/if}
 					</div>
 
 					<div class="detail-summary-cards">

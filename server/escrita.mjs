@@ -58,7 +58,7 @@ export function handle(db, body) {
 	const op = body?.op;
 	if (op === 'upsert_pessoa') {
 		const { id, nome, relacao, apelido, circulo, aniversario, visibilidade } = body;
-		if (!id || !nome) throw new ValidationError('invalid');
+		if (!id || typeof nome !== 'string' || !nome.trim()) throw new ValidationError('invalid');
 		tx(db, () => {
 			db.prepare(
 				`INSERT INTO dim_pessoa (id, nome, relacao, apelido, circulo, aniversario, visibilidade)
@@ -188,6 +188,75 @@ export function handle(db, body) {
 			.run(String(v(transacao_id)), v(conta_codigo));
 		if (Number(res.changes) === 0) throw new NotFoundError();
 		return { ok: true, count: Number(res.changes) };
+	}
+	if (op === 'quitar_vinculo') {
+		const { id } = body;
+		if (!id) throw new ValidationError('invalid');
+		// Idempotente: quitar de novo devolve a mesma resposta. Só id inexistente é 404.
+		const res = db.prepare(`UPDATE fato_vinculo SET status = 'quitado' WHERE id = ?`).run(v(id));
+		if (Number(res.changes) === 0) throw new NotFoundError();
+		return { ok: true, id, status: 'quitado' };
+	}
+	if (op === 'reclassificar_compra') {
+		const { compra_id, categoria_id } = body;
+		if (!compra_id || !categoria_id) throw new ValidationError('invalid');
+		return tx(db, () => {
+			const res = db
+				.prepare(
+					`UPDATE compra SET categoria_id = ?2
+					 WHERE id = ?1 AND EXISTS (SELECT 1 FROM dim_categoria c WHERE c.id = ?2)`
+				)
+				.run(v(compra_id), v(categoria_id));
+			if (Number(res.changes) === 0) throw new NotFoundError();
+			db.prepare(
+				`UPDATE fato_lancamento SET categoria_id = ?2, manual = 1
+				 WHERE id IN (SELECT lancamento_id FROM compra_lancamento WHERE compra_id = ?1)`
+			).run(v(compra_id), v(categoria_id));
+			return { ok: true };
+		});
+	}
+	if (op === 'criar_regra_compra') {
+		const { compra_id } = body;
+		if (!compra_id) throw new ValidationError('invalid');
+		return tx(db, () => {
+			const c = /** @type {any} */ (
+				db.prepare(`SELECT loja, categoria_id FROM compra WHERE id = ?`).get(v(compra_id))
+			);
+			if (!c) throw new NotFoundError();
+			const padrao = String(c.loja).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+			const ja = /** @type {any} */ (
+				db.prepare(`SELECT id FROM regra_categorizacao WHERE padrao_regex = ?`).get(padrao)
+			);
+			if (ja) {
+				db.prepare(`UPDATE regra_categorizacao SET categoria_id = ?, ativa = 1 WHERE id = ?`).run(
+					c.categoria_id,
+					ja.id
+				);
+				return { id: ja.id };
+			}
+			const id = randomUUID();
+			const prio = /** @type {any} */ (
+				db.prepare(`SELECT coalesce(max(prioridade), 0) + 10 AS p FROM regra_categorizacao`).get()
+			).p;
+			db.prepare(
+				`INSERT INTO regra_categorizacao (id, prioridade, padrao_regex, categoria_id, nota)
+				 VALUES (?, ?, ?, ?, 'criada a partir de uma compra')`
+			).run(id, prio, padrao, c.categoria_id);
+			return { id };
+		});
+	}
+	if (op === 'marcar_extraordinaria') {
+		const { compra_id } = body;
+		if (!compra_id) throw new ValidationError('invalid');
+		return tx(db, () => {
+			const ex = db.prepare(`SELECT 1 FROM compra WHERE id = ?`).get(v(compra_id));
+			if (!ex) throw new NotFoundError();
+			db.prepare(
+				`UPDATE fato_lancamento SET extraordinario = 1, manual = 1
+				 WHERE id IN (SELECT lancamento_id FROM compra_lancamento WHERE compra_id = ?)`
+			).run(v(compra_id));
+			return { ok: true };
+		});
 	}
 	if (op === 'atualizar_ai_subscription') {
 		const { provider_key, balance_usd, month_spent_usd, renewal_date, plan_name, cost_usd } = body;

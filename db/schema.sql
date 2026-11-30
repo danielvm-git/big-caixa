@@ -279,6 +279,7 @@ CREATE TABLE IF NOT EXISTS fato_vinculo (
     criado_em TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%S','now')) NOT NULL,
     conta_codigo TEXT,
     CONSTRAINT fato_vinculo_tipo_check CHECK (tipo IN ('emprestimo', 'ajuda', 'racha')),
+    CONSTRAINT fato_vinculo_status_check CHECK (status IN ('aberto', 'quitado')),
     PRIMARY KEY (id),
     CONSTRAINT fato_vinculo_compra_id_fkey FOREIGN KEY (compra_id) REFERENCES compra(id),
     CONSTRAINT fato_vinculo_de_pessoa_id_fkey FOREIGN KEY (de_pessoa_id) REFERENCES dim_pessoa(id),
@@ -446,6 +447,16 @@ CREATE INDEX IF NOT EXISTS ix_vinculo_compra ON fato_vinculo (compra_id);
 CREATE INDEX IF NOT EXISTS ix_vinculo_de ON fato_vinculo (de_pessoa_id);
 
 CREATE INDEX IF NOT EXISTS ix_vinculo_para ON fato_vinculo (para_pessoa_id);
+
+-- Bancos criados antes do CHECK de status não o ganham (CREATE TABLE IF NOT EXISTS).
+-- Estes gatilhos garantem a mesma restrição em qualquer banco, sem apagar dados.
+CREATE TRIGGER IF NOT EXISTS fato_vinculo_status_ins BEFORE INSERT ON fato_vinculo
+WHEN NEW.status NOT IN ('aberto', 'quitado')
+BEGIN SELECT RAISE(ABORT, 'fato_vinculo.status invalido'); END;
+
+CREATE TRIGGER IF NOT EXISTS fato_vinculo_status_upd BEFORE UPDATE OF status ON fato_vinculo
+WHEN NEW.status NOT IN ('aberto', 'quitado')
+BEGIN SELECT RAISE(ABORT, 'fato_vinculo.status invalido'); END;
 
 
 -- Views (traduzidas à mão do Postgres).
