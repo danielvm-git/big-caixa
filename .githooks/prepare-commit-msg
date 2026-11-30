@@ -8,9 +8,13 @@ message | merge | squash | commit) ;;
 *) exit 0 ;;
 esac
 tmp=$(mktemp)
-grep -viE '^co[- ]authored[- ]by:' "$MSG_FILE" |
-	grep -viE '^(made.with|generated.with).*(cursor|claude|copilot|openai)' ||
-	true >"$tmp"
+# As chaves fazem o > valer para o pipeline inteiro (antes valia só para o `true`,
+# o arquivo ficava vazio e o corpo do commit era apagado).
+{
+	grep -viE '^co[- ]authored[- ]by:' "$MSG_FILE" |
+		grep -viE '^[^[:alnum:]]*(made|generated)[ .]with.*(cursor|claude|copilot|openai|codex|gemini)' ||
+		true
+} >"$tmp"
 if [ -s "$tmp" ]; then
 	mv "$tmp" "$MSG_FILE"
 else
