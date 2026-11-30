@@ -2,6 +2,9 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import { repoVersion } from './scripts/repo-version.mjs';
+// O livro é do Brasil: saudação e datas dos testes valem em Brasília, em qualquer máquina (CI em UTC).
+process.env.TZ = 'America/Sao_Paulo';
+
 export default defineConfig({
 	define: {
 		__APP_VERSION__: JSON.stringify(repoVersion())

@@ -17,18 +17,23 @@ export default defineConfig({
 			name: 'leitura',
 			testIgnore: [/escrita\.spec/, /mobile\.spec/],
 			fullyParallel: true,
-			use: { baseURL: LEITURA }
+			use: { baseURL: LEITURA, timezoneId: 'America/Sao_Paulo' }
 		},
 		{
 			name: 'escrita',
 			testMatch: /escrita\.spec/,
 			fullyParallel: false,
-			use: { baseURL: ESCRITA }
+			use: { baseURL: ESCRITA, timezoneId: 'America/Sao_Paulo' }
 		},
 		{
 			name: 'celular',
 			testMatch: /mobile\.spec/,
-			use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium', baseURL: LEITURA }
+			use: {
+				...devices['iPhone 13'],
+				defaultBrowserType: 'chromium',
+				baseURL: LEITURA,
+				timezoneId: 'America/Sao_Paulo'
+			}
 		}
 	],
 	webServer: [
