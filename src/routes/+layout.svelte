@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { fetchServerSession } from '$lib/auth/api';
 	import { getSession, initSessionContext, setSession } from '$lib/auth/session';
+	import { createBoot, type BootPhase } from '$lib/auth/boot';
 	import { goto } from '$app/navigation';
 	import { log } from '$lib/log';
 	import LivroApp from '$lib/livro/LivroApp.svelte';
@@ -15,40 +16,50 @@
 	initSessionContext();
 
 	const hideNav = $derived(page.url.pathname.startsWith('/login'));
-	let pronta = $state(false);
+	// SM-BOOT (src/lib/auth/boot.ts, docs/STATE_MACHINES.md).
+	let phase = $state<BootPhase>('idle');
 
-	onMount(() => {
-		void (async () => {
-			if (!hideNav) {
-				if (import.meta.env.VITE_AUTH_MODE === 'local') {
-					setSession({ token: 'local-token', email: 'daniel@casa.exemplo' });
-				} else {
-					try {
-						const sessao = await fetchServerSession();
-						if (sessao) setSession(sessao);
-					} catch {
-						// Falha de rede não pode deixar a página em Carregando.
-					}
-					if (!getSession()) {
-						if (!import.meta.env.PROD) {
-							setSession({ token: 'local-token', email: 'daniel@casa.exemplo' });
-						} else {
-							await goto('/login/');
-							return;
-						}
-					}
-				}
+	async function resolveSession(): Promise<boolean> {
+		if (import.meta.env.VITE_AUTH_MODE === 'local') {
+			setSession({ token: 'local-token', email: 'daniel@casa.exemplo' });
+			return true;
+		}
+		try {
+			const sessao = await fetchServerSession();
+			if (sessao) setSession(sessao);
+		} catch {
+			// Falha de rede: cai no /login, que confere de novo.
+		}
+		if (!getSession() && !import.meta.env.PROD) {
+			setSession({ token: 'local-token', email: 'daniel@casa.exemplo' });
+		}
+		return !!getSession();
+	}
+
+	const boot = createBoot(
+		{
+			resolveSession,
+			loadLedger: async () => {
+				const sessao = getSession();
+				if (sessao && sessao.token !== 'mock-token') await book.loadLedger(sessao.email);
+			},
+			toLogin: () => goto('/login/'),
+			onReady: () => {
+				book.set({ auth: true });
+				book.mountKeys();
+				book.count();
+				log('info', 'layout_mount', { route: page.url.pathname });
 			}
-			const sessao = getSession();
-			if (sessao && sessao.token !== 'mock-token') await book.loadLedger(sessao.email);
-			pronta = true;
-			book.set({ auth: true });
-			book.mountKeys();
-			book.count();
-			log('info', 'layout_mount', { route: page.url.pathname });
-		})();
-		return () => book.unmountKeys();
+		},
+		(p) => (phase = p)
+	);
+
+	// Toda entrada numa rota do app (inclusive vindo do /login) roda a máquina.
+	$effect(() => {
+		if (!hideNav) untrack(() => void boot.enterApp());
 	});
+
+	onMount(() => () => book.unmountKeys());
 
 	$effect(() => {
 		const path = page.url.pathname.replace(/\/$/, '') || '/hoje';
@@ -93,7 +104,7 @@
 
 {#if hideNav}
 	{@render children()}
-{:else if pronta}
+{:else if phase === 'ready'}
 	<LivroApp>{@render children()}</LivroApp>
 {:else}
 	<p class="boot">Carregando…</p>

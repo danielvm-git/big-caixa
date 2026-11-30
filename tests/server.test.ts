@@ -176,10 +176,39 @@ describe('escrita', () => {
 			await post({ op: 'reclassificar_entrada', transacao_id: 3, conta_codigo: 'salario' })
 		).json();
 		expect(ok).toEqual({ ok: true, count: 1 });
-		const no = await (
-			await post({ op: 'reclassificar_entrada', transacao_id: 3, conta_codigo: 'nao-existe' })
-		).json();
-		expect(no).toEqual({ ok: true, count: 0 });
+		// SM-WRITE: nada mudou → 404, não "ok" (a tela dizia "Classificado como…").
+		const no = await post({
+			op: 'reclassificar_entrada',
+			transacao_id: 3,
+			conta_codigo: 'nao-existe'
+		});
+		expect(no.status).toBe(404);
+		const despesa = await post({
+			op: 'reclassificar_entrada',
+			transacao_id: 1,
+			conta_codigo: 'salario'
+		});
+		expect(despesa.status).toBe(404);
+		const sumiu = await post({
+			op: 'reclassificar_entrada',
+			transacao_id: 999,
+			conta_codigo: 'salario'
+		});
+		expect(sumiu.status).toBe(404);
+	});
+	it('reclassificar_entrada é idempotente: repetir dá o mesmo resultado', async () => {
+		const body = { op: 'reclassificar_entrada', transacao_id: 3, conta_codigo: 'salario' };
+		const a = await (await post(body)).json();
+		const b = await (await post(body)).json();
+		expect(b).toEqual(a);
+	});
+	it('atualizar_ai_subscription de provedor desconhecido dá 404', async () => {
+		const r = await post({
+			op: 'atualizar_ai_subscription',
+			provider_key: 'nao-existe',
+			balance_usd: 1
+		});
+		expect(r.status).toBe(404);
 	});
 	it('criar_vinculo aparece em vinculos', async () => {
 		await post({
@@ -196,6 +225,22 @@ describe('escrita', () => {
 			saldo_devedor: 50,
 			historico: []
 		});
+	});
+	it('criar_vinculo com o mesmo id duas vezes (retry) grava um só', async () => {
+		const body = {
+			op: 'criar_vinculo',
+			id: 'v-retry',
+			tipo: 'ajuda',
+			de_pessoa_id: 'eu',
+			para_pessoa_id: 'ana',
+			valor_centavos: 100
+		};
+		expect((await post(body)).status).toBe(200);
+		expect((await post(body)).status).toBe(200);
+		const vs = (await data('/api/leitura/vinculos')).filter(
+			(v: { id: string }) => v.id === 'v-retry'
+		);
+		expect(vs).toHaveLength(1);
 	});
 	it('recusa operação desconhecida, campo de tipo errado, JSON ruim e corpo grande', async () => {
 		expect((await post({ op: 'apagar_tudo' })).status).toBe(400);

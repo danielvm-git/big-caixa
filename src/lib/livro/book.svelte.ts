@@ -284,59 +284,64 @@ export class Book {
 	unmountKeys() {
 		document.removeEventListener('keydown', this._k);
 	}
-	async reloadLedger() {
-		await this.loadLedger(this.state.email);
+	reloadLedger() {
+		return this.loadLedger(this.state.email);
 	}
 	openPessoa(id) {
 		this.setState({ pessoaId: id, route: 'pessoa', hist: [...this.state.hist, this.state.route] });
 		this.open('pessoa');
 	}
-	async gravarPessoa(payload) {
+	// SM-WRITE (docs/STATE_MACHINES.md): uma escrita por vez. Sem isso, duplo clique em
+	// "salvar" gravava duas pessoas (o id nasce de Date.now() a cada clique).
+	_gravando = false;
+	async gravar(payload, depois, ok) {
+		if (this._gravando) return;
+		this._gravando = true;
 		try {
-			await caixaWrite({ op: 'upsert_pessoa', ...payload });
-			await this.reloadLedger();
-			this.set({ modalAm: false });
-			this.toast('Pessoa registrada no livro');
+			await caixaWrite(payload);
+			const atualizou = await this.reloadLedger();
+			if (depois) this.set(depois);
+			this.toast(atualizou ? ok : ok + ' (a tela atualiza ao recarregar)');
 		} catch {
 			this.toast('Não foi possível gravar agora');
+		} finally {
+			this._gravando = false;
 		}
 	}
-	async gravarVinculo(payload) {
-		try {
-			await caixaWrite({ op: 'criar_vinculo', ...payload });
-			await this.reloadLedger();
-			this.set({ modalLm: null });
-			this.toast('Registro criado');
-		} catch {
-			this.toast('Não foi possível gravar agora');
-		}
+	gravarPessoa(payload) {
+		return this.gravar(
+			{ op: 'upsert_pessoa', ...payload },
+			{ modalAm: false },
+			'Pessoa registrada no livro'
+		);
 	}
-	async gravarLugar(payload) {
-		try {
-			await caixaWrite({ op: 'upsert_lugar', ...payload });
-			await this.reloadLedger();
-			this.toast('Lugar salvo');
-		} catch {
-			this.toast('Não foi possível gravar agora');
-		}
+	gravarVinculo(payload) {
+		return this.gravar({ op: 'criar_vinculo', ...payload }, { modalLm: null }, 'Registro criado');
 	}
+	gravarLugar(payload) {
+		return this.gravar({ op: 'upsert_lugar', ...payload }, null, 'Lugar salvo');
+	}
+	// SM-LEDGER (docs/STATE_MACHINES.md). `_cargaLivro` numera as cargas: só a última
+	// pedida pode gravar o resultado. Recarga que falha mantém o livro que já estava na
+	// tela (antes ele virava null e o app inteiro voltava para a casa de exemplo).
+	_cargaLivro = 0;
 	async loadLedger(email) {
-		try {
-			const ledger = await fetchLedger();
-			if (!ledger) {
-				this.setState({ real: true, ledgerError: true, ledger: null });
-				return;
-			}
-			this.setState({
-				ledger,
-				real: true,
-				ledgerError: false,
-				email: email || '',
-				cat: ''
-			});
-		} catch {
+		const minha = ++this._cargaLivro;
+		const ledger = await fetchLedger().catch(() => null);
+		if (minha !== this._cargaLivro) return false;
+		if (!ledger) {
+			if (this.state.ledger) return false;
 			this.setState({ real: true, ledgerError: true, ledger: null });
+			return false;
 		}
+		this.setState({
+			ledger,
+			real: true,
+			ledgerError: false,
+			email: email || '',
+			cat: ''
+		});
+		return true;
 	}
 	escopoAtual() {
 		if (!this.state.ledger) return null;
