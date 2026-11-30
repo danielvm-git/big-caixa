@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { AUTH_MODE, fetchEdgeMode, fetchServerSession } from '$lib/auth/api';
+	import { AUTH_MODE, fetchServerSession } from '$lib/auth/api';
 	import { setSession } from '$lib/auth/session';
 
 	let err = $state('');
-	let borda = $state<string | null>(null);
 
 	onMount(async () => {
 		if (AUTH_MODE === 'local' || !import.meta.env.PROD) {
@@ -14,7 +13,6 @@
 			return;
 		}
 		if (AUTH_MODE === 'mock') return;
-		borda = await fetchEdgeMode();
 		const s = await fetchServerSession().catch(() => null);
 		if (s) {
 			setSession(s);

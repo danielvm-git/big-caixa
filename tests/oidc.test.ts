@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createServer } from 'node:http';
+import { createServer, type RequestListener } from 'node:http';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +7,7 @@ import { openDb } from '../server/db.mjs';
 import { createApp } from '../server/app.mjs';
 import { createOidcAuth, parseCookies } from '../server/oidc.mjs';
 
-async function withServer(handler: (req: any, res: any) => void, fn: (baseUrl: string) => Promise<void>) {
+async function withServer(handler: RequestListener, fn: (baseUrl: string) => Promise<void>) {
 	const srv = createServer(handler);
 	await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', () => resolve()));
 	const addr = srv.address();

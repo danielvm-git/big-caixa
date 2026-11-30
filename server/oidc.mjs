@@ -176,9 +176,10 @@ export async function createOidcAuth(cfg) {
 				res.end('missing login transaction');
 				return true;
 			}
-			const tx = /** @type {{ state: string, nonce: string, codeVerifier: string, expiresAt: number }} */ (
-				txs.get(txid)
-			);
+			const tx =
+				/** @type {{ state: string, nonce: string, codeVerifier: string, expiresAt: number }} */ (
+					txs.get(txid)
+				);
 			txs.delete(txid);
 
 			if (Date.now() >= tx.expiresAt) {
@@ -215,7 +216,9 @@ export async function createOidcAuth(cfg) {
 				return true;
 			}
 
-			const email = String(claims.email || claims.preferred_username || claims.sub || '').toLowerCase();
+			const email = String(
+				claims.email || claims.preferred_username || claims.sub || ''
+			).toLowerCase();
 			if (!email) {
 				res.writeHead(401, { 'content-type': 'text/plain', 'set-cookie': clearTx });
 				res.end('missing user identifier');
@@ -242,7 +245,10 @@ export async function createOidcAuth(cfg) {
 			return true;
 		}
 
-		if ((path === '/auth/logout' || path === '/logout') && (req.method === 'GET' || req.method === 'POST')) {
+		if (
+			(path === '/auth/logout' || path === '/logout') &&
+			(req.method === 'GET' || req.method === 'POST')
+		) {
 			const cookies = parseCookies(req.headers.cookie);
 			const sid = cookies[SESSION_COOKIE];
 			let idTokenHint = '';

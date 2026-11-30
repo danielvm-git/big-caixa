@@ -103,11 +103,11 @@ jobs:
       - name: Build
         run: npm run build
 
-  # Imagem única (site + servidor) para o Oracle A1 (arm64). O deploy nunca constrói:
-  # usa esta imagem, depois de conferir a proveniência.
+  # Imagem única (site + servidor) para o Oracle A1 (arm64). Só roda depois do big-release
+  # criar a tag, assim o rodapé e health.json carregam a versão exata publicada.
   image:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build]
+    needs: [build, release]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     permissions:
@@ -117,10 +117,19 @@ jobs:
       attestations: write
     outputs:
       digest: ${{ steps.build.outputs.digest }}
+      version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Resolve released version
+        id: ver
+        run: |
+          TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.1")
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -137,13 +146,18 @@ jobs:
           context: .
           platforms: linux/arm64
           push: true
-          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+            ghcr.io/${{ github.repository }}:${{ steps.ver.outputs.tag }}
+            ghcr.io/${{ github.repository }}:latest
           build-args: |
             GIT_SHA=${{ github.sha }}
+            APP_VERSION=${{ steps.ver.outputs.version }}
           labels: |
             service=caixa
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.ver.outputs.version }}
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -163,10 +177,11 @@ jobs:
           jq -n \
             --arg sha "${{ github.sha }}" \
             --arg ref "${{ github.ref_name }}" \
+            --arg version "${{ needs.image.outputs.version }}" \
             --arg app_type "${{ env.APP_TYPE }}" \
             --arg image "ghcr.io/${{ github.repository }}" \
             --arg digest "${{ needs.image.outputs.digest }}" \
-            '{sha: $sha, ref: $ref, app_type: $app_type, image: $image, digest: $digest}' > deploy-meta.json
+            '{sha: $sha, ref: $ref, version: $version, app_type: $app_type, image: $image, digest: $digest}' > deploy-meta.json
 
       - name: Upload deploy-meta artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

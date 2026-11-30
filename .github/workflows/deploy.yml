@@ -1,0 +1,81 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ['Test Build Release']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: deploy-caixa
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download deploy-meta artifact
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.payload.workflow_run.id,
+            });
+            const meta = artifacts.data.artifacts.find(a => a.name === 'deploy-meta');
+            if (!meta) throw new Error('deploy-meta artifact not found');
+            const dl = await github.rest.actions.downloadArtifact({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              artifact_id: meta.id,
+              archive_format: 'zip',
+            });
+            require('fs').writeFileSync('deploy-meta.zip', Buffer.from(dl.data));
+
+      - name: Parse deploy-meta
+        id: meta
+        run: |
+          unzip -o deploy-meta.zip
+          cat deploy-meta.json
+          echo "sha=$(jq -r .sha deploy-meta.json)" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .version deploy-meta.json)" >> "$GITHUB_OUTPUT"
+          echo "image=$(jq -r .image deploy-meta.json)" >> "$GITHUB_OUTPUT"
+          echo "digest=$(jq -r .digest deploy-meta.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy verified release to Coolify
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_APP_UUID: ${{ secrets.COOLIFY_APP_UUID }}
+        run: |
+          set -euo pipefail
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${COOLIFY_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"force": false}' \
+            "${COOLIFY_URL%/}/api/v1/deploy?uuid=${COOLIFY_APP_UUID}"
+          echo ""
+
+      - name: Smoke check deployed version
+        run: |
+          set -euo pipefail
+          EXPECTED_VER="${{ steps.meta.outputs.version }}"
+          for i in $(seq 1 36); do
+            JSON=$(curl -fsS https://caixa.danielvm.net/health.json || true)
+            GOT_VER=$(echo "${JSON}" | jq -r .version 2>/dev/null || true)
+            echo "attempt ${i}: got=${GOT_VER} expected=${EXPECTED_VER}"
+            if [ "${GOT_VER}" = "${EXPECTED_VER}" ]; then
+              echo "PASS: caixa v${GOT_VER} live"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "FAIL: expected v${EXPECTED_VER} not live after 180s"
+          exit 1

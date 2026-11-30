@@ -2,7 +2,9 @@
 FROM node:24-slim AS build
 WORKDIR /src
 ARG GIT_SHA=unknown
-ENV GITHUB_SHA=$GIT_SHA
+ARG APP_VERSION=
+ENV GITHUB_SHA=$GIT_SHA \
+    APP_VERSION=$APP_VERSION
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund
 COPY . .
