@@ -1,11 +1,11 @@
 version: 1
 active_flow: fix_bug
-bug_cycle: e04_uat
 active_epic: null
 active_branch: fix/e04-uat-defects
+active_bug_id: null
 last_merged_pr: 8
-commit_sha: 4470ae1
-status: done
+commit_sha: 5c9c9f1
+status: in_progress
 steps:
   step_1_audit_and_cleanup: done
   step_2_deferred_items: done
@@ -14,9 +14,26 @@ steps:
   e01_onda_1_ui_primitives: done
   e02_onda_2_topbar_taxonomy: done
   e03_onda_3_native_routing: done
+bug_cycle:
+  current_step: 1
+  completed_steps: []
 handoff:
-  next_skill: plan-work
-  context: 'plan-tests concluído para e04 (Rede de testes do UAT): specs/tech-architecture/e04-TEST_PLAN_LATEST.md, 70 cenários SC-e04sNN, 13 marcados para falhar hoje. Próximo: plan-work cria a cápsula specs/epics/e04-onda-4/ referenciando esses IDs.'
+  next_skill: develop-tdd
+  context: 'Triagem do UAT e04 em fix/e04-uat-defects. Baseline 2026-11-30 no commit 5c9c9f1: preflight falhou no npm test (lint e typecheck verdes); vitest 135 passou / 26 falhou; e2e real 36 passou / 23 falhou. Não fundir vermelho na main (D-013). BUG-005, BUG-006 e BUG-023 fechados porque os testes citados passaram. F1, F2, F3 e F7 sem regressão. Fora do plano e vermelhos nesta rodada: BUG-026, BUG-027, BUG-028.'
+baseline:
+  date: '2026-11-30'
+  harness_commit: 5c9c9f1
+  preflight: fail
+  lint: pass
+  typecheck: pass
+  vitest:
+    passed: 135
+    failed: 26
+    total: 161
+  e2e_real:
+    passed: 36
+    failed: 23
+    total: 59
 decisions:
   - id: D-001
     gate: strangler_fig_phase2
@@ -56,4 +73,4 @@ decisions:
     reason: Released feat/e03-onda-3-native-routing via PR #8, verified all CI checks, squash-merged to main, verified CI and production deployment to BigBase.
   - id: D-013
     gate: release_branch
-    reason: Um branch só (fix/e04-uat-defects) recebe a rede de testes e um commit por defeito; PR só com Preflight, Vitest, e2e real, lint e typecheck verdes. Baseline fase 1 - Vitest 135 pass / 26 fail; e2e real com vermelhos listados no registry.
+    reason: Não fundir a rede vermelha na main. Um branch só, fix/e04-uat-defects. O PR abre quando Preflight, Vitest, e2e real, lint e typecheck estiverem verdes. Baseline 2026-11-30 no commit 5c9c9f1 - vitest 135 passou / 26 falhou; e2e real 36 passou / 23 falhou.
