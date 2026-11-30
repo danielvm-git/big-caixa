@@ -1055,7 +1055,7 @@
 						<button onclick={v.share} style={v.btnP}>
 							<i class="ph ph-paper-plane-tilt"></i> Compartilhar resumo com a Mariana
 						</button>{/if}
-					{#if v.sample && v.cs.nav}<div
+					{#if v.cs.nav}<div
 							style="display:flex;gap:10px;justify-content:space-between;margin-top:8px"
 						>
 							<button onclick={v.closePrev} style={v.btn}>Voltar</button><button
