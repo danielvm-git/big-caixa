@@ -18,13 +18,13 @@ foram descontinuados (2026-11).
 A imagem (`Dockerfile`) já define o modo Tinyauth e o logout. O Coolify só precisa sobrescrever
 se o destino de auth mudar.
 
-| Variável | Obrigatória | Valor em produção |
-| --- | --- | --- |
-| `CAIXA_DB` | sim | `/data/caixa.db` (volume) |
-| `PORT` | sim | `3000` |
-| `TRUST_PROXY_USER` | sim | `true` (confia em `Remote-User` / `Remote-Email` do ForwardAuth) |
-| `LOGOUT_URL` | sim | `https://auth.danielvm.net/logout` |
-| `LOGOUT_RETURN_URL` | não | `/login/` (padrão) |
+| Variável            | Obrigatória | Valor em produção                                                |
+| ------------------- | ----------- | ---------------------------------------------------------------- |
+| `CAIXA_DB`          | sim         | `/data/caixa.db` (volume)                                        |
+| `PORT`              | sim         | `3000`                                                           |
+| `TRUST_PROXY_USER`  | sim         | `true` (confia em `Remote-User` / `Remote-Email` do ForwardAuth) |
+| `LOGOUT_URL`        | sim         | `https://auth.danielvm.net/logout`                               |
+| `LOGOUT_RETURN_URL` | não         | `/login/` (padrão)                                               |
 
 Legado (só se voltar a usar JWT do Access no app, sem Tinyauth na frente):
 
