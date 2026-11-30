@@ -40,6 +40,7 @@ INSERT INTO dim_categoria (id, nome, grupo, bloco, coicop_codigo, ordem) VALUES
   ('ajuda_familiar', 'Ajuda a familiares', 'despesa', 'necessidade', NULL, 50),
   ('transporte_passageiros', 'Aplicativos, ônibus e passagens', 'despesa', 'desejo', NULL, 60),
   ('aporte', 'Aporte em investimento', 'investimento', 'futuro', NULL, 70),
+  ('pets', 'Pets e jardim', 'despesa', 'desejo', NULL, 80),
   ('outros', 'Não classificado', 'despesa', NULL, NULL, 90),
   ('4.1.001', 'Salário', 'receita', NULL, NULL, 100),
   ('4.1.009', 'Outras entradas', 'receita', NULL, NULL, 109);
