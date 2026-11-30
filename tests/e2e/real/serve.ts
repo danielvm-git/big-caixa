@@ -20,6 +20,7 @@ const app = createApp({
 	db,
 	whoami: localVerifier,
 	staticDir: resolve('build-e2e'),
-	logoutUrl: logoutUrl({ LOCAL_DEV: 'true' })
+	logoutUrl: logoutUrl({ LOCAL_DEV: 'true' }),
+	edgeMode: 'local'
 });
 createServer(app).listen(port, '127.0.0.1', () => console.log(`e2e real em :${port}`));
