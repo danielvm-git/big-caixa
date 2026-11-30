@@ -47,5 +47,9 @@
 	"dependencies": {
 		"@sentry/node": "^11.21.0",
 		"jose": "^6.2.18"
+	},
+	"allowScripts": {
+		"esbuild@0.28.2": true,
+		"fsevents@2.3.3": true
 	}
 }
