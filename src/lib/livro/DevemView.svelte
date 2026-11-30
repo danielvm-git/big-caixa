@@ -54,7 +54,7 @@
 		carregar();
 	});
 
-	let emprestimos = $derived(vinculos.filter((v) => v.tipo === 'emprestimo'));
+	let emprestimos = $derived(vinculos.filter((v) => v.tipo === 'emprestimo' || v.tipo === 'ajuda'));
 
 	let filtrados = $derived(
 		filtroStatus === 'todos' ? emprestimos : emprestimos.filter((v) => v.status === filtroStatus)
