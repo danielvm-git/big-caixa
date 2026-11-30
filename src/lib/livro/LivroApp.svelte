@@ -14,8 +14,9 @@
 	import { book } from '$lib/livro/book.svelte';
 	import { getSession } from '$lib/auth/session';
 	import { onMount } from 'svelte';
-	import { version } from '../../../package.json';
 	import './shell.css';
+
+	const appVersion = __APP_VERSION__;
 
 	let { children }: { children?: Snippet } = $props();
 	let v = $derived(book.view());
@@ -847,7 +848,7 @@
 
 	<footer class="pagefoot">
 		<span>© {new Date().getFullYear()} Livro-caixa</span>
-		<span>v{version}</span>
+		<span>v{appVersion}</span>
 		<span class="hide-sm">Built with BigPowers</span>
 		<a href="https://github.com/danielvm-git/big-caixa" target="_blank" rel="noreferrer">GitHub</a>
 		<a
