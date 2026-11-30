@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { AUTH_MODE, fetchServerSession } from '$lib/auth/api';
+	import { AUTH_MODE, fetchEdgeMode, fetchServerSession } from '$lib/auth/api';
 	import { setSession } from '$lib/auth/session';
 
 	let err = $state('');
+	let borda = $state<string | null>(null);
 
 	onMount(async () => {
 		if (AUTH_MODE === 'local' || !import.meta.env.PROD) {
@@ -13,6 +14,7 @@
 			return;
 		}
 		if (AUTH_MODE === 'mock') return;
+		borda = await fetchEdgeMode();
 		const s = await fetchServerSession().catch(() => null);
 		if (s) {
 			setSession(s);
@@ -20,7 +22,7 @@
 		}
 	});
 
-	// O login é do Cloudflare Access: recarregar a página manda de volta para ele.
+	// O login é da borda (Access, Tinyauth…): recarregar a página manda de volta para ele.
 	function entrar() {
 		err = '';
 		window.location.assign('/hoje/');
@@ -84,8 +86,11 @@
 			{/if}
 		</div>
 		<div style="font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center">
-			<i class="ph ph-lock-simple"></i>Os dados são só nossos: acesso protegido pelo Cloudflare
-			Access.
+			<i class="ph ph-lock-simple"></i>Os dados são só nossos: acesso protegido{borda === 'access'
+				? ' pelo Cloudflare Access'
+				: borda === 'proxy'
+					? ' por login na borda'
+					: ''}.
 		</div>
 	</div>
 </div>

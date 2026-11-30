@@ -1,7 +1,7 @@
 // Servidor do caixa: o site estático (build/) e a API no mesmo endereço.
 //   GET  /up                         saúde (Kamal), sem login
 //   GET  /logout                     302 para o logout da borda (server/logout.mjs)
-//   GET  /api/me                     { email } de quem está logado
+//   GET  /api/me                     { email, mode } de quem está logado
 //   GET  /api/leitura/:colecao[/:p]  leitura (server/leitura.mjs)
 //   POST /api/escrita                escrita (server/escrita.mjs)
 // Toda rota /api exige o Cloudflare Access (server/access.mjs).
@@ -97,9 +97,16 @@ function staticFile(root, pathname) {
 
 /**
  * @param {{ db: import('node:sqlite').DatabaseSync, whoami: (req: any) => Promise<string|null>,
- *           staticDir: string, log?: (event: object) => void, logoutUrl?: string | null }} deps
+ *           staticDir: string, log?: (event: object) => void, logoutUrl?: string | null, edgeMode?: 'access' | 'proxy' | 'local' }} deps
  */
-export function createApp({ db, whoami, staticDir, log = () => {}, logoutUrl = null }) {
+export function createApp({
+	db,
+	whoami,
+	staticDir,
+	log = () => {},
+	logoutUrl = null,
+	edgeMode = 'access'
+}) {
 	const root = resolve(staticDir);
 	/**
 	 * @param {import('node:http').IncomingMessage} req
@@ -129,7 +136,8 @@ export function createApp({ db, whoami, staticDir, log = () => {}, logoutUrl = n
 				const email = await whoami(req);
 				if (!email) return reply(401, { error: 'unauthorized' });
 
-				if (path === '/api/me' && req.method === 'GET') return reply(200, { email });
+				if (path === '/api/me' && req.method === 'GET')
+					return reply(200, { email, mode: edgeMode });
 
 				if (path.startsWith('/api/leitura/')) {
 					if (req.method !== 'GET') return reply(405, { error: 'method' });
