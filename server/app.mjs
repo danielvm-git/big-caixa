@@ -8,7 +8,7 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { rows } from './leitura.mjs';
-import { ValidationError, handle } from './escrita.mjs';
+import { NotFoundError, ValidationError, handle } from './escrita.mjs';
 
 const MAX_BODY = 64 * 1024;
 
@@ -158,6 +158,7 @@ export function createApp({ db, whoami, staticDir, log = () => {}, logoutUrl = n
 						return reply(200, handle(db, body));
 					} catch (err) {
 						if (err instanceof ValidationError) return reply(400, { error: 'invalid' });
+						if (err instanceof NotFoundError) return reply(404, { error: 'not found' });
 						throw err;
 					}
 				}

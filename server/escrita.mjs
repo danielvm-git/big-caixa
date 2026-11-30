@@ -9,6 +9,14 @@ export class ValidationError extends Error {
 	}
 }
 
+/** Nada a mudar: o alvo não existe (ou não se aplica). O servidor responde 404. */
+export class NotFoundError extends Error {
+	constructor(message = 'not found') {
+		super(message);
+		this.name = 'NotFoundError';
+	}
+}
+
 /** @typedef {import('node:sqlite').DatabaseSync} Db */
 
 /**
@@ -103,7 +111,8 @@ export function handle(db, body) {
 		db.prepare(
 			`INSERT INTO fato_vinculo
 			 (id, tipo, de_pessoa_id, para_pessoa_id, compra_id, valor_centavos, parcelas, juros_pct, prazo, nota, conta_codigo)
-			 VALUES (?, ?, ?, ?, ?, coalesce(?, 0), ?, ?, ?, ?, ?)`
+			 VALUES (?, ?, ?, ?, ?, coalesce(?, 0), ?, ?, ?, ?, ?)
+			 ON CONFLICT (id) DO NOTHING`
 		).run(
 			v(id),
 			v(tipo),
@@ -177,13 +186,15 @@ export function handle(db, body) {
 				   AND EXISTS (SELECT 1 FROM dim_categoria c WHERE c.id = ?2)`
 			)
 			.run(String(v(transacao_id)), v(conta_codigo));
+		if (Number(res.changes) === 0) throw new NotFoundError();
 		return { ok: true, count: Number(res.changes) };
 	}
 	if (op === 'atualizar_ai_subscription') {
 		const { provider_key, balance_usd, month_spent_usd, renewal_date, plan_name, cost_usd } = body;
 		if (!provider_key) throw new ValidationError('missing provider_key');
-		db.prepare(
-			`UPDATE dim_ai_subscription
+		const res = db
+			.prepare(
+				`UPDATE dim_ai_subscription
 			 SET balance_usd = coalesce(?2, balance_usd),
 			     month_spent_usd = coalesce(?3, month_spent_usd),
 			     renewal_date = coalesce(?4, renewal_date),
@@ -192,14 +203,16 @@ export function handle(db, body) {
 			     cost_brl = coalesce(?6 * 6.0, cost_brl),
 			     updated_at = CURRENT_TIMESTAMP
 			 WHERE provider_key = ?1`
-		).run(
-			v(provider_key),
-			v(balance_usd),
-			v(month_spent_usd),
-			v(renewal_date),
-			v(plan_name),
-			v(cost_usd)
-		);
+			)
+			.run(
+				v(provider_key),
+				v(balance_usd),
+				v(month_spent_usd),
+				v(renewal_date),
+				v(plan_name),
+				v(cost_usd)
+			);
+		if (Number(res.changes) === 0) throw new NotFoundError();
 		return { ok: true };
 	}
 	throw new ValidationError('unknown op');
