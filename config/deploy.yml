@@ -46,6 +46,9 @@ env:
     CAIXA_DB: /data/caixa.db
     PORT: '3000'
     TZ: America/Sao_Paulo
+    TRUST_PROXY_USER: 'true'
+    LOGOUT_URL: https://auth.danielvm.net/logout
+    LOGOUT_RETURN_URL: /login/
   secret:
     - CF_ACCESS_TEAM_DOMAIN
     - CF_ACCESS_AUD

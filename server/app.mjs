@@ -131,8 +131,10 @@ export function createApp({
 				if (req.method !== 'GET' && req.method !== 'HEAD') return reply(405, { error: 'method' });
 				// Sem destino, falha visível: servir a SPA aqui parecia "voltar à landing logado".
 				if (!logoutUrl) return reply(501, { error: 'logout not configured' });
+				const proxyHtml =
+					edgeMode === 'proxy' && isAbsoluteLogoutUrl(logoutUrl);
 				// Tinyauth termina em auth…/login; iframe limpa o cookie e volta para a landing do app.
-				if (edgeMode === 'proxy' && isAbsoluteLogoutUrl(logoutUrl)) {
+				if (proxyHtml) {
 					const htmlHeaders = {
 						'content-type': 'text/html; charset=utf-8',
 						'content-security-policy': proxyLogoutCsp(logoutUrl)
