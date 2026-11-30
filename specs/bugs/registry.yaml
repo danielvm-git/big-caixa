@@ -1,146 +1,295 @@
-# Registro de defeitos do e04 (UAT). Fechar só com teste citado e resultado pass.
+# Registro de defeitos do e04 (UAT). Baseline 2026-11-30, harness 5c9c9f1.
+# Vitest 135 passou / 26 falhou. E2E real 36 passou / 23 falhou.
+# Fechar só com o teste citado verde. BUG-001 permanece fixed.
 bugs:
-  - id: BUG-002
+  - bug_id: BUG-001
+    date: 2026-11-30
+    status: fixed
+    severity: high
+    priority: p0
+    scope: auth
+    summary: Sair não encerrava a sessão atrás do Tinyauth
+    tests: []
+    file: specs/bugs/BUG-001-logout-tinyauth.md
+  - bug_id: BUG-002
+    date: 2026-11-30
     status: open
+    severity: high
+    priority: p0
+    scope: server
     lane: server
-    title: 'F6: quitar_vinculo inexistente e sem CHECK em fato_vinculo.status'
-    tests: [SC-e04s08-P0-01, P0-02, P1-03, P1-04, P1-05, P1-06]
-    evidence: null
-  - id: BUG-003
+    summary: quitar_vinculo não existe e fato_vinculo.status não tem CHECK
+    tests:
+      [
+        SC-e04s08-P0-01,
+        SC-e04s08-P0-02,
+        SC-e04s08-P1-03,
+        SC-e04s08-P1-04,
+        SC-e04s08-P1-05,
+        SC-e04s08-P1-06
+      ]
+    file: specs/bugs/BUG-002.md
+  - bug_id: BUG-003
+    date: 2026-11-30
     status: open
+    severity: high
+    priority: p0
+    scope: server
     lane: server
-    title: 'Reclassificar compra, criar regra e marcar extraordinária não gravam'
-    tests: [SC-e04s06-P0-04, P1-06, P2-07]
-    evidence: null
-  - id: BUG-004
+    summary: Reclassificar compra, criar regra e marcar extraordinária não gravam
+    tests: [SC-e04s06-P0-04, SC-e04s06-P1-06, SC-e04s06-P2-07]
+    file: specs/bugs/BUG-003.md
+  - bug_id: BUG-004
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p2
+    scope: server
     lane: server
-    title: 'F10: /api/me sem mode (borda de login)'
-    tests: [SC-e04s09-P2-01, P2-05]
-    evidence: null
-  - id: BUG-005
-    status: open
+    summary: /api/me não diz a borda de login
+    tests: [SC-e04s09-P2-01, SC-e04s09-P2-05]
+    file: specs/bugs/BUG-004.md
+    note: SC-e04s09-P2-05 passou nesta rodada; SC-e04s09-P2-01 falhou
+  - bug_id: BUG-005
+    date: 2026-11-30
+    status: closed
+    severity: medium
+    priority: p0
+    scope: server
     lane: server
-    title: 'Log vaza valor/loja/período'
+    summary: Log da API sem vazamento — verde na rodada
     tests: [SC-e04s09-P0-03]
-    evidence: null
-  - id: BUG-006
-    status: open
+    file: specs/bugs/BUG-005.md
+    evidence: pass
+  - bug_id: BUG-006
+    date: 2026-11-30
+    status: closed
+    severity: medium
+    priority: p2
+    scope: server
     lane: server
-    title: 'Bootstrap de 5 mil lançamentos acima de 300 ms'
+    summary: Bootstrap de 5 mil linhas — verde na rodada
     tests: [SC-e04s09-P2-04]
-    evidence: null
-  - id: BUG-007
+    file: specs/bugs/BUG-006.md
+    evidence: pass
+  - bug_id: BUG-007
+    date: 2026-11-30
     status: open
+    severity: high
+    priority: p0
+    scope: views
     lane: views
-    title: 'Privacidade: extraNote e escopoShare sem blur'
-    tests: [SC-e04s04-P0-06, P0-06b]
-    evidence: null
-  - id: BUG-008
+    summary: Privacidade não borra nota extra e partilha de escopo
+    tests: [SC-e04s04-P0-06, SC-e04s04-P0-06b]
+    file: specs/bugs/BUG-007.md
+  - bug_id: BUG-008
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p2
+    scope: views
     lane: views
-    title: 'Botões de privacidade e tema sem nome acessível'
+    summary: Privacidade e tema sem nome acessível
     tests: [SC-e04s04-P2-10]
-    evidence: null
-  - id: BUG-009
+    file: specs/bugs/BUG-008.md
+  - bug_id: BUG-009
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p1
+    scope: views
     lane: views
-    title: 'Nota fiscal fixa, botões de depuração e mensagem de período vazio'
+    summary: Nota fiscal fixa, botões de depuração e período vazio
     tests: [SC-e04s05-P1-05, SC-e04s05-P2-06]
-    evidence: null
-  - id: BUG-010
+    file: specs/bugs/BUG-009.md
+  - bug_id: BUG-010
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p1
+    scope: book
     lane: book
-    title: 'Período de Hoje não vale em Mês; janeiro'
-    tests: [SC-e04s03-P1-08, P1-05]
-    evidence: null
-  - id: BUG-011
+    summary: Período de Hoje não vale em Mês; janeiro volta para janeiro
+    tests: [SC-e04s03-P1-08, SC-e04s03-P1-05]
+    file: specs/bugs/BUG-010.md
+  - bug_id: BUG-011
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p1
+    scope: book
     lane: book
-    title: 'Caixa x Competência só troca rótulo'
+    summary: Competência só troca o rótulo
     tests: [SC-e04s03-P1-07]
-    evidence: null
-  - id: BUG-012
+    file: specs/bugs/BUG-011.md
+  - bug_id: BUG-012
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p1
+    scope: book
     lane: book
-    title: 'Filtros Assinaturas/Extraordinárias vazios'
+    summary: Filtros Assinaturas e Extraordinárias vazios
     tests: [SC-e04s03-P1-16]
-    evidence: null
-  - id: BUG-013
+    file: specs/bugs/BUG-012.md
+  - bug_id: BUG-013
+    date: 2026-11-30
     status: open
+    severity: high
+    priority: p0
+    scope: book
     lane: book
-    title: 'Lote: ids viram NaN e Desfazer não restaura'
+    summary: Lote não reclassifica e Desfazer não restaura
     tests: [SC-e04s06-P0-05]
-    evidence: null
-  - id: BUG-014
+    file: specs/bugs/BUG-013.md
+  - bug_id: BUG-014
+    date: 2026-11-30
     status: open
+    severity: high
+    priority: p0
+    scope: book
     lane: book
-    title: 'Seletor de categoria usa MOCK_CATS'
-    tests: [SC-e04s06-P0-04b, P0-04]
-    evidence: null
-  - id: BUG-015
+    summary: Seletor de categoria usa as categorias do protótipo
+    tests: [SC-e04s06-P0-04b, SC-e04s06-P0-04]
+    file: specs/bugs/BUG-014.md
+  - bug_id: BUG-015
+    date: 2026-11-30
     status: open
+    severity: low
+    priority: p2
+    scope: book
     lane: book
-    title: 'Cortar restaurantes usa valor do protótipo'
+    summary: Cortar restaurantes usa o valor do protótipo
     tests: [SC-e04s03-P2-18]
-    evidence: null
-  - id: BUG-016
+    file: specs/bugs/BUG-015.md
+  - bug_id: BUG-016
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p1
+    scope: book
     lane: book
-    title: 'Conta do painel é a do protótipo'
+    summary: Conta do painel é a do protótipo
     tests: [SC-e04s05-P1-05]
-    evidence: null
-  - id: BUG-017
+    file: specs/bugs/BUG-016.md
+  - bug_id: BUG-017
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p1
+    scope: book
     lane: book
-    title: 'Textos do protótipo com livro real'
-    tests: [SC-e04s03-P1-12, SC-e04s10-P1-01]
-    evidence: null
-  - id: BUG-018
+    summary: Textos do protótipo com livro real e no erro de carga
+    tests: [SC-e04s03-P1-12, SC-e04s10-P1-01, SC-e04s05-P1-01b, SC-e04s06-P1-08b]
+    file: specs/bugs/BUG-017.md
+  - bug_id: BUG-018
+    date: 2026-11-30
     status: open
+    severity: low
+    priority: p2
+    scope: book
     lane: book
-    title: 'Busca ⌘K sem a tela Ano'
+    summary: Busca não acha a tela Ano
     tests: [SC-e04s03-P2-23]
-    evidence: null
-  - id: BUG-019
+    file: specs/bugs/BUG-018.md
+  - bug_id: BUG-019
+    date: 2026-11-30
     status: open
+    severity: low
+    priority: p2
+    scope: book
     lane: book
-    title: 'F8: fechamento com passos vazios'
+    summary: Fechamento com passos vazios
     tests: [SC-e04s10-P2-03, SC-e04s03-P2-22]
-    evidence: null
-  - id: BUG-020
+    file: specs/bugs/BUG-019.md
+  - bug_id: BUG-020
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p1
+    scope: book
     lane: book
-    title: "Nome vazio grava 'Nova pessoa'"
+    summary: Nome vazio grava Nova pessoa; a API aceita nome vazio
     tests: [SC-e04s02-P1-06, SC-e04s02-P1-05]
-    evidence: null
-  - id: BUG-021
+    file: specs/bugs/BUG-020.md
+  - bug_id: BUG-021
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p2
+    scope: book
     lane: book
-    title: 'F11: várias sobreposições abertas'
-    tests: [SC-e04s10-P2-04, P2-07, P2-08]
-    evidence: null
-  - id: BUG-022
+    summary: Mais de uma sobreposição aberta
+    tests: [SC-e04s10-P2-04, SC-e04s10-P2-07, SC-e04s10-P2-08]
+    file: specs/bugs/BUG-021.md
+  - bug_id: BUG-022
+    date: 2026-11-30
     status: open
+    severity: low
+    priority: p3
+    scope: book
     lane: book
-    title: 'F12: Desfazer sem toast quebra'
+    summary: Desfazer sem toast quebra
     tests: [SC-e04s10-P3-05]
-    evidence: null
-  - id: BUG-023
-    status: open
+    file: specs/bugs/BUG-022.md
+  - bug_id: BUG-023
+    date: 2026-11-30
+    status: closed
+    severity: medium
+    priority: p1
+    scope: book
     lane: book
-    title: 'F7: duplo clique no navegador'
-    tests: [SC-e04s12-P1-01, P1-02, P1-03]
-    evidence: null
-  - id: BUG-024
+    summary: Duplo clique no navegador — verde na rodada; F7 segue fechado
+    tests: [SC-e04s12-P1-01, SC-e04s12-P1-02, SC-e04s12-P1-03]
+    file: specs/bugs/BUG-023.md
+    evidence: pass
+  - bug_id: BUG-024
+    date: 2026-11-30
     status: open
+    severity: low
+    priority: p2
+    scope: book
     lane: book
-    title: 'Ficha da pessoa com texto fixo'
+    summary: Ficha da pessoa com texto fixo
     tests: [SC-e04s05-P2-10]
-    evidence: null
-  - id: BUG-025
+    file: specs/bugs/BUG-024.md
+  - bug_id: BUG-025
+    date: 2026-11-30
     status: open
+    severity: medium
+    priority: p1
+    scope: book
     lane: book
-    title: 'Custo da casa, Pendências e assistente (achados da rodada 1)'
+    summary: Custo da casa, pendências e assistente não seguem o livro
     tests: [SC-e04s03-P2-19, SC-e04s03-P1-20, SC-e04s05-P3-16]
-    evidence: null
+    file: specs/bugs/BUG-025.md
+  - bug_id: BUG-026
+    date: 2026-11-30
+    status: open
+    severity: medium
+    priority: p1
+    scope: views
+    lane: views
+    summary: Leitura fora do ar não oferece Tentar de novo
+    tests: [SC-e04s06-P1-08]
+    file: specs/bugs/BUG-026.md
+  - bug_id: BUG-027
+    date: 2026-11-30
+    status: open
+    severity: low
+    priority: p2
+    scope: views
+    lane: views
+    summary: Rota desconhecida não volta a Hoje nem avisa
+    tests: [SC-e04s04-P2-04]
+    file: specs/bugs/BUG-027.md
+  - bug_id: BUG-028
+    date: 2026-11-30
+    status: open
+    severity: high
+    priority: p0
+    scope: book
+    lane: book
+    summary: Saldo vazio no modal de IA zera o saldo
+    tests: [SC-e04s02-P0-02]
+    file: specs/bugs/BUG-028.md
