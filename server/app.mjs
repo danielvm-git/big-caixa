@@ -98,7 +98,9 @@ function staticFile(root, pathname) {
 
 /**
  * @param {{ db: import('node:sqlite').DatabaseSync, whoami: (req: any) => Promise<string|null>,
- *           staticDir: string, log?: (event: object) => void, logoutUrl?: string | null, edgeMode?: 'access' | 'proxy' | 'local', logoutReturnUrl?: string }} deps
+ *           staticDir: string, log?: (event: object) => void, logoutUrl?: string | null, edgeMode?: 'access' | 'proxy' | 'local' | 'oidc', logoutReturnUrl?: string,
+ *           auth?: { handle: (req: any, res: any, url: URL) => Promise<boolean> },
+ *           allowedOrigin?: string }} deps
  */
 export function createApp({
 	db,
@@ -107,7 +109,9 @@ export function createApp({
 	log = () => {},
 	logoutUrl = null,
 	edgeMode = 'access',
-	logoutReturnUrl = '/login/'
+	logoutReturnUrl = '/login/',
+	auth,
+	allowedOrigin
 }) {
 	const root = resolve(staticDir);
 	/**
@@ -126,6 +130,14 @@ export function createApp({
 		};
 		try {
 			if (path === '/up') return reply(200, { status: 'ok' });
+
+			if (auth && (path.startsWith('/auth/') || path === '/logout')) {
+				const handled = await auth.handle(req, res, url);
+				if (handled) {
+					status = res.statusCode || 302;
+					return;
+				}
+			}
 
 			if (path === '/logout') {
 				if (req.method !== 'GET' && req.method !== 'HEAD') return reply(405, { error: 'method' });
@@ -164,6 +176,13 @@ export function createApp({
 
 				if (path === '/api/escrita') {
 					if (req.method !== 'POST') return reply(405, { error: 'method' });
+					if (allowedOrigin) {
+						const secFetch = req.headers['sec-fetch-site'];
+						const origin = req.headers['origin'];
+						if (secFetch !== 'same-origin' && origin !== allowedOrigin) {
+							return reply(403, { error: 'cross-origin' });
+						}
+					}
 					let body;
 					try {
 						body = JSON.parse(await readBody(req));

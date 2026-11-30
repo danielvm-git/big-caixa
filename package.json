@@ -47,7 +47,8 @@
 	},
 	"dependencies": {
 		"@sentry/node": "^11.21.0",
-		"jose": "^6.2.18"
+		"jose": "^6.2.18",
+		"openid-client": "^6.9.1"
 	},
 	"allowScripts": {
 		"esbuild@0.28.2": true,

@@ -22,10 +22,10 @@
 		}
 	});
 
-	// O login é da borda (Access, Tinyauth…): recarregar a página manda de volta para ele.
+	// Redireciona para o fluxo OIDC (Pocket ID) no servidor.
 	function entrar() {
 		err = '';
-		window.location.assign('/hoje/');
+		window.location.assign('/auth/login');
 	}
 
 	async function mockLogin() {
@@ -86,11 +86,8 @@
 			{/if}
 		</div>
 		<div style="font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center">
-			<i class="ph ph-lock-simple"></i>Os dados são só nossos: acesso protegido{borda === 'access'
-				? ' pelo Cloudflare Access'
-				: borda === 'proxy'
-					? ' por login na borda'
-					: ''}.
+			<i class="ph ph-lock-simple"></i>Os dados são só nossos: acesso protegido pelo Pocket ID
+			(passkey).
 		</div>
 	</div>
 </div>
