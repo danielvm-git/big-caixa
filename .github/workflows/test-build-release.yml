@@ -1,5 +1,5 @@
 name: Test Build Release
-# test → build → image (arm64, attested) → deploy-meta. deploy.yml roda depois, só na main.
+# test → build → image (arm64, attested) → deploy-meta. Coolify puxa a imagem no Oracle.
 
 on:
   push:

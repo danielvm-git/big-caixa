@@ -1,5 +1,4 @@
-# Kamal 2 — livro-caixa no Oracle A1 (produção), alcançado pela tailnet.
-# Deploy só pelo GitHub Actions (.github/workflows/deploy.yml).
+# LEGADO (2026-11): Kamal 2 + tailnet — não usado. Produção: Coolify (docs/DEPLOY.md).
 service: caixa
 image: danielvm-git/big-caixa
 
@@ -46,9 +45,6 @@ env:
     CAIXA_DB: /data/caixa.db
     PORT: '3000'
     TZ: America/Sao_Paulo
-    TRUST_PROXY_USER: 'true'
-    LOGOUT_URL: https://auth.danielvm.net/logout
-    LOGOUT_RETURN_URL: /login/
   secret:
     - CF_ACCESS_TEAM_DOMAIN
     - CF_ACCESS_AUD

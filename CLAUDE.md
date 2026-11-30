@@ -1,7 +1,8 @@
 # big-caixa
 
 SvelteKit + servidor Node (`server/`) com SQLite (`db/schema.sql`). Produção no Oracle
-via Kamal, atrás do Cloudflare Access; o servidor também confere o JWT do Access.
+via Coolify + imagem GHCR; borda Tinyauth (ForwardAuth). O servidor confia em
+`Remote-User` quando `TRUST_PROXY_USER=true` (`docs/DEPLOY.md`).
 
 ## Observability
 
