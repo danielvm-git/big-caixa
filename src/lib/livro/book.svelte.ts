@@ -129,6 +129,7 @@ export class Book {
 		simple: false,
 		cat: 'Restaurantes',
 		mes: 10,
+		mesSel: null,
 		trip: 'lisboa',
 		diary: false,
 		proj: 'cozinha',
@@ -350,16 +351,21 @@ export class Book {
 	chavesAtivas() {
 		const L = this.state.ledger;
 		if (!L) return [];
-		if (this.state.per === 2) return chavesDoAno(L.year, L.month);
-		if (this.state.route === 'mes') {
-			const mes = Math.min(Math.max(this.state.mes + 1, 1), L.month);
+		if (this.state.route === 'mes' && this.state.mesSel != null) {
+			const mes = Math.min(Math.max(this.state.mesSel + 1, 1), L.month);
 			return [L.year + '-' + String(mes).padStart(2, '0')];
 		}
+		if (this.state.per === 2) return chavesDoAno(L.year, L.month);
 		if (this.state.per === 1) {
 			const d = new Date(L.year, L.month - 2, 1);
 			return [d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')];
 		}
 		return [L.year + '-' + String(L.month).padStart(2, '0')];
+	}
+	/** Índice (0-11) do mês mostrado quando só um mês está ativo. */
+	mesAtivoIdx() {
+		const k = this.chavesAtivas()[0];
+		return k ? Number(k.slice(5)) - 1 : -1;
 	}
 	chavesAnteriores() {
 		const keys = this.chavesAtivas();
@@ -696,7 +702,10 @@ export class Book {
 		const PER = s.ledger
 			? [
 					rotuloMes(s.ledger.year, s.ledger.month),
-					rotuloMes(s.ledger.year, Math.max(1, s.ledger.month - 1)),
+					(() => {
+						const d = new Date(s.ledger.year, s.ledger.month - 2, 1);
+						return rotuloMes(d.getFullYear(), d.getMonth() + 1);
+					})(),
 					'Ano ' + s.ledger.year
 				]
 			: ['Novembro 2026', 'Outubro 2026', 'Ano 2026'];
@@ -856,12 +865,17 @@ export class Book {
 		});
 		// mes
 		const fac = s.ledger ? 1 : this.SER[s.mes] / 19610,
-			months = this.MN.slice(0, s.ledger ? s.ledger.month : 11).map((l, i) => ({
-				l,
-				bg: s.mes === i ? 'var(--sun)' : 'var(--sf)',
-				col: s.mes === i ? 'var(--onsun)' : 'var(--ink)',
-				go: () => this.set({ mes: i })
-			}));
+			months = this.MN.slice(0, s.ledger ? s.ledger.month : 11).map((l, i) => {
+				const on = s.ledger
+					? this.chavesAtivas().length === 1 && this.mesAtivoIdx() === i
+					: s.mes === i;
+				return {
+					l,
+					bg: on ? 'var(--sun)' : 'var(--sf)',
+					col: on ? 'var(--onsun)' : 'var(--ink)',
+					go: () => this.set({ mes: i, mesSel: i })
+				};
+			});
 		const tot = cl.reduce((a, c) => a + c.v * fac, 0),
 			mx = Math.max(1, ...cl.map((c) => c.v));
 		const serieDe = (nome) => {
@@ -1714,7 +1728,7 @@ export class Book {
 			perLabel: PER[s.per],
 			escLabel: ESC[s.esc],
 			baseLabel: s.base ? 'Competência' : 'Caixa',
-			cyclePer: () => this.set({ per: (s.per + 1) % 3 }),
+			cyclePer: () => this.set({ per: (s.per + 1) % 3, mesSel: null }),
 			cycleEsc: () => this.set({ esc: (s.esc + 1) % (s.ledger ? ESCOPOS.length : 5) }),
 			toggleBase: () => this.set({ base: s.base ? 0 : 1 }),
 			filt: !!s.filt,
