@@ -344,6 +344,12 @@ export class Book {
 		});
 		return true;
 	}
+	/** O livro com os meses na base escolhida: Caixa (padrão) ou Competência. */
+	ledgerBase() {
+		const L = this.state.ledger;
+		if (!L || !this.state.base || !L.monthsCompetencia) return L;
+		return { ...L, months: L.monthsCompetencia };
+	}
 	escopoAtual() {
 		if (!this.state.ledger) return null;
 		return ESCOPOS[this.state.esc % ESCOPOS.length]?.id ?? null;
@@ -400,8 +406,8 @@ export class Book {
 					pago: ((c.valor_pago_centavos ?? c.valor_total_centavos) || 0) / 100,
 					estornada: !!c.estornada,
 					orig: escopoNome(c.escopo),
-					extra: false,
-					sub: false,
+					extra: !!c.extraordinario,
+					sub: c.categoria_id === 'streaming',
 					pendente: PENDENTE.has(c.categoria_id || ''),
 					pessoa: pn,
 					hasP: !!pn
@@ -423,10 +429,10 @@ export class Book {
 	cats() {
 		if (this.state.ledger) {
 			const atual = somaPorCategoria(
-				linhas(this.state.ledger, this.chavesAtivas(), this.escopoAtual())
+				linhas(this.ledgerBase(), this.chavesAtivas(), this.escopoAtual())
 			);
 			const antes = somaPorCategoria(
-				linhas(this.state.ledger, this.chavesAnteriores(), this.escopoAtual())
+				linhas(this.ledgerBase(), this.chavesAnteriores(), this.escopoAtual())
 			);
 			return [...atual.entries()]
 				.filter(([, v]) => v > 0)
@@ -715,7 +721,9 @@ export class Book {
 		const hr = agora.getHours(),
 			quem = s.ledger ? 'Daniel' : 'Rafael',
 			greet = (hr < 12 ? 'Bom dia, ' : hr < 18 ? 'Boa tarde, ' : 'Boa noite, ') + quem;
-		const linhasAtivas = s.ledger ? linhas(s.ledger, this.chavesAtivas(), this.escopoAtual()) : [];
+		const linhasAtivas = s.ledger
+			? linhas(this.ledgerBase(), this.chavesAtivas(), this.escopoAtual())
+			: [];
 		const totalRec = s.ledger ? somaRecorrente(linhasAtivas) : 14980;
 		const totalExtra = s.ledger ? somaExtraordinario(linhasAtivas) : 0;
 		const totalReal = totalRec;
@@ -773,9 +781,9 @@ export class Book {
 		const scopes = s.ledger
 			? ['casa', 'pessoal', 'familia'].map((id) => {
 					const serie = chavesDoAno(s.ledger.year, s.ledger.month).map((k) =>
-						soma(linhas(s.ledger, [k], id))
+						soma(linhas(this.ledgerBase(), [k], id))
 					);
-					const v = soma(linhas(s.ledger, this.chavesAtivas(), id));
+					const v = soma(linhas(this.ledgerBase(), this.chavesAtivas(), id));
 					return {
 						n: escopoNome(id),
 						v: c2(v),
@@ -882,7 +890,7 @@ export class Book {
 			if (!s.ledger) return null;
 			const id = (CATEGORIAS.find((c) => c.nome === nome) || {}).id;
 			return chavesDoAno(s.ledger.year, s.ledger.month).map(
-				(k) => somaPorCategoria(linhas(s.ledger, [k], this.escopoAtual())).get(id) || 0
+				(k) => somaPorCategoria(linhas(this.ledgerBase(), [k], this.escopoAtual())).get(id) || 0
 			);
 		};
 		const catRows = cl.map((c) => {
