@@ -3,11 +3,14 @@
 	import { book } from '$lib/livro/book.svelte';
 
 	interface Props {
-		secao?: 'mapa' | 'pessoas' | 'custo';
+		secao?: 'mapa' | 'pessoas' | 'pessoa' | 'custo';
 	}
 
 	let { secao = 'mapa' }: Props = $props();
 	let v = $derived(book.view());
+	let det = $derived(
+		v.pessoaDet as { nome: string; apelido?: string; relacao: string; aliases?: string[] } | null
+	);
 </script>
 
 {#if secao === 'mapa'}
@@ -47,6 +50,25 @@
 				{/each}
 			</div>
 		{/each}
+	</div>
+{:else if secao === 'pessoa'}
+	<div style="max-width:900px;display:flex;flex-direction:column;gap:14px;animation:up .3s">
+		{#if det}
+			<h1 style="font:600 28px 'Source Serif 4',serif;margin:0">
+				{det.apelido || det.nome}
+			</h1>
+			<div style={v.card}>
+				<div style="font-size:14px;color:var(--mut)">{det.relacao}</div>
+				{#if det.aliases?.length}
+					<div style="margin-top:8px;font-size:13px">
+						Aliases: {det.aliases.join(', ')}
+					</div>
+				{/if}
+			</div>
+		{:else}
+			<h1 style="font:600 28px 'Source Serif 4',serif;margin:0">Pessoa</h1>
+			<div style={v.card}>Escolha uma pessoa na lista de Pessoas.</div>
+		{/if}
 	</div>
 {:else if secao === 'custo'}
 	<div style="max-width:1100px;display:flex;flex-direction:column;gap:16px;animation:up .3s">
