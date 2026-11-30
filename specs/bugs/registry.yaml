@@ -1,5 +1,6 @@
 # Registro de defeitos do e04 (UAT). Baseline 2026-11-30, harness 5c9c9f1.
 # Vitest 135 passou / 26 falhou. E2E real 36 passou / 23 falhou.
+# Fechado em 2026-11-30: vitest 161 passou, e2e real 60 passou, e2e 1 passou.
 # Fechar só com o teste citado verde. BUG-001 permanece fixed.
 bugs:
   - bug_id: BUG-001
@@ -13,7 +14,8 @@ bugs:
     file: specs/bugs/BUG-001-logout-tinyauth.md
   - bug_id: BUG-002
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: high
     priority: p0
     scope: server
@@ -31,7 +33,8 @@ bugs:
     file: specs/bugs/BUG-002.md
   - bug_id: BUG-003
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: high
     priority: p0
     scope: server
@@ -41,7 +44,8 @@ bugs:
     file: specs/bugs/BUG-003.md
   - bug_id: BUG-004
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p2
     scope: server
@@ -74,7 +78,8 @@ bugs:
     evidence: pass
   - bug_id: BUG-007
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: high
     priority: p0
     scope: views
@@ -84,7 +89,8 @@ bugs:
     file: specs/bugs/BUG-007.md
   - bug_id: BUG-008
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p2
     scope: views
@@ -94,7 +100,8 @@ bugs:
     file: specs/bugs/BUG-008.md
   - bug_id: BUG-009
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p1
     scope: views
@@ -104,7 +111,8 @@ bugs:
     file: specs/bugs/BUG-009.md
   - bug_id: BUG-010
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p1
     scope: book
@@ -114,7 +122,8 @@ bugs:
     file: specs/bugs/BUG-010.md
   - bug_id: BUG-011
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p1
     scope: book
@@ -124,7 +133,8 @@ bugs:
     file: specs/bugs/BUG-011.md
   - bug_id: BUG-012
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p1
     scope: book
@@ -134,7 +144,8 @@ bugs:
     file: specs/bugs/BUG-012.md
   - bug_id: BUG-013
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: high
     priority: p0
     scope: book
@@ -144,7 +155,8 @@ bugs:
     file: specs/bugs/BUG-013.md
   - bug_id: BUG-014
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: high
     priority: p0
     scope: book
@@ -154,7 +166,8 @@ bugs:
     file: specs/bugs/BUG-014.md
   - bug_id: BUG-015
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: low
     priority: p2
     scope: book
@@ -164,7 +177,8 @@ bugs:
     file: specs/bugs/BUG-015.md
   - bug_id: BUG-016
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p1
     scope: book
@@ -174,7 +188,8 @@ bugs:
     file: specs/bugs/BUG-016.md
   - bug_id: BUG-017
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p1
     scope: book
@@ -184,7 +199,8 @@ bugs:
     file: specs/bugs/BUG-017.md
   - bug_id: BUG-018
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: low
     priority: p2
     scope: book
@@ -194,7 +210,8 @@ bugs:
     file: specs/bugs/BUG-018.md
   - bug_id: BUG-019
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: low
     priority: p2
     scope: book
@@ -204,7 +221,8 @@ bugs:
     file: specs/bugs/BUG-019.md
   - bug_id: BUG-020
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p1
     scope: book
@@ -214,7 +232,8 @@ bugs:
     file: specs/bugs/BUG-020.md
   - bug_id: BUG-021
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p2
     scope: book
@@ -224,7 +243,8 @@ bugs:
     file: specs/bugs/BUG-021.md
   - bug_id: BUG-022
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: low
     priority: p3
     scope: book
@@ -245,7 +265,8 @@ bugs:
     evidence: pass
   - bug_id: BUG-024
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: low
     priority: p2
     scope: book
@@ -255,7 +276,8 @@ bugs:
     file: specs/bugs/BUG-024.md
   - bug_id: BUG-025
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p1
     scope: book
@@ -265,7 +287,8 @@ bugs:
     file: specs/bugs/BUG-025.md
   - bug_id: BUG-026
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: medium
     priority: p1
     scope: views
@@ -275,7 +298,8 @@ bugs:
     file: specs/bugs/BUG-026.md
   - bug_id: BUG-027
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: low
     priority: p2
     scope: views
@@ -285,7 +309,8 @@ bugs:
     file: specs/bugs/BUG-027.md
   - bug_id: BUG-028
     date: 2026-11-30
-    status: open
+    status: closed
+    evidence: 'pass — vitest 161/161, e2e real 60/60, e2e 1/1 (2026-11-30)'
     severity: high
     priority: p0
     scope: book
