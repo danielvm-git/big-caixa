@@ -2045,8 +2045,9 @@ export class Book {
 		this.set({ auth: false, pwd: '' });
 		const { AUTH_MODE } = await import('$lib/auth/api');
 		if (AUTH_MODE === 'server') {
-			// Encerra a sessão do Cloudflare Access (rota do próprio Access no domínio do site).
-			window.location.assign('/cdn-cgi/access/logout');
+			// O servidor sabe qual borda está na frente (Access ou Tinyauth) e redireciona
+			// para o logout dela (server/logout.mjs).
+			window.location.assign('/logout');
 			return;
 		}
 		await goto('/login/');
